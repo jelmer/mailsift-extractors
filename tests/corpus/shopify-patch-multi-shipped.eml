@@ -1,0 +1,32 @@
+Authentication-Results: example.org; dkim=pass header.d=patchplants.com header.i=@patchplants.com
+From: "Patch" <help@patchplants.com>
+To: test@example.org
+Subject: A shipment from order #100002 is on the way
+Date: Tue, 1 Dec 2026 16:01:06 +0000
+Message-ID: <shopify-patch-multi-test@shopify.com>
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Order #100002
+
+Your order is on the way
+========================
+
+Your order is on the way. Track your shipment to see the delivery status.
+
+View your order
+
+DPD tracking numbers:
+
+15000000000001
+( https://www.dpd.co.uk/service/tracking?parcel=15000000000001 )
+
+15000000000002
+( https://www.dpd.co.uk/service/tracking?parcel=15000000000002 )
+
+Items in this shipment
+----------------------
+
+Example Plant × 1
+
+If you have any questions, reply to this email or contact us at help@patchplants.com.

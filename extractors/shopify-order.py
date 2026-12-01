@@ -67,6 +67,17 @@ TRACKING_RE = re.compile(
     r"^(?P<carrier>[A-Za-z][A-Za-z0-9 ]*?)\s+tracking\s+number:\s*(?P<number>[A-Za-z0-9]+)",
     re.MULTILINE | re.IGNORECASE,
 )
+# Multi-parcel shipment: `DPD tracking numbers:` (plural) on one line,
+# then each number on its own line, optionally followed by a URL line
+# wrapped in parens. Patch (patchplants.com) uses this layout when a
+# shipment spans multiple parcels.
+TRACKING_LIST_RE = re.compile(
+    r"^(?P<carrier>[A-Za-z][A-Za-z0-9 ]*?)\s+tracking\s+numbers:\s*$",
+    re.MULTILINE | re.IGNORECASE,
+)
+# A tracking number by itself on a line. Alphanumeric, at least 6
+# characters so we don't grab stray short tokens.
+TRACKING_NUMBER_LINE_RE = re.compile(r"^(?P<number>[A-Za-z0-9]{6,})\s*$")
 
 SYMBOL_TO_CURRENCY = {"£": "GBP", "€": "EUR", "$": "USD"}
 
@@ -246,42 +257,73 @@ def shipment_item_names(text: str) -> list[str]:
     ]
 
 
-def emit_parcel(text: str, mail, status: str) -> bool:
-    order = order_id(text, mail)
-    track_m = TRACKING_RE.search(text)
-    if not track_m:
-        return False
-    carrier_label = track_m.group("carrier").strip()
-    carrier_id = CARRIER_MAP.get(
-        re.sub(r"\s+", "", carrier_label.lower()),
-        carrier_label.lower().replace(" ", "-"),
-    )
-    tracking_number = track_m.group("number")
-    merchant = merchant_name(mail)
+def tracking_numbers(text: str) -> list[tuple[str, str]]:
+    """Return every `(carrier_label, tracking_number)` found in the body.
 
-    parcel: dict[str, object] = {
-        "@context": "https://schema.org",
-        "@type": "ParcelDelivery",
-        "trackingNumber": tracking_number,
-        "deliveryStatus": status,
-        "provider": {
-            "@type": "Organization",
-            "@id": carrier_id,
-            "name": CARRIER_NAMES.get(carrier_id, carrier_label),
-        },
-    }
-    if order:
-        parcel["orderNumber"] = order
-    parcel["merchant"] = merchant
+    Covers two Shopify layouts:
+    - singular `<Carrier> tracking number: <N>` on one line.
+    - plural `<Carrier> tracking numbers:` then one number per
+      subsequent line, as Patch uses for multi-parcel shipments. The
+      list ends at the first non-blank line that isn't a bare tracking
+      number or a URL wrapped in parens.
+    """
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for m in TRACKING_RE.finditer(text):
+        number = m.group("number")
+        if number not in seen:
+            seen.add(number)
+            found.append((m.group("carrier").strip(), number))
+    for m in TRACKING_LIST_RE.finditer(text):
+        carrier = m.group("carrier").strip()
+        for line in text[m.end() :].splitlines()[1:]:
+            stripped = line.strip()
+            if not stripped or stripped.startswith("("):
+                continue
+            num_m = TRACKING_NUMBER_LINE_RE.match(stripped)
+            if not num_m:
+                break
+            number = num_m.group("number")
+            if number not in seen:
+                seen.add(number)
+                found.append((carrier, number))
+    return found
+
+
+def emit_parcel(text: str, mail, status: str) -> bool:
+    numbers = tracking_numbers(text)
+    if not numbers:
+        return False
+    order = order_id(text, mail)
+    merchant = merchant_name(mail)
     products = [
         {"@type": "Product", "name": name} for name in shipment_item_names(text)
     ]
-    if products:
-        parcel["itemShipped"] = products[0] if len(products) == 1 else products
+    for carrier_label, tracking_number in numbers:
+        carrier_id = CARRIER_MAP.get(
+            re.sub(r"\s+", "", carrier_label.lower()),
+            carrier_label.lower().replace(" ", "-"),
+        )
+        parcel: dict[str, object] = {
+            "@context": "https://schema.org",
+            "@type": "ParcelDelivery",
+            "trackingNumber": tracking_number,
+            "deliveryStatus": status,
+            "provider": {
+                "@type": "Organization",
+                "@id": carrier_id,
+                "name": CARRIER_NAMES.get(carrier_id, carrier_label),
+            },
+        }
+        if order:
+            parcel["orderNumber"] = order
+        parcel["merchant"] = merchant
+        if products:
+            parcel["itemShipped"] = products[0] if len(products) == 1 else products
 
-    Path(f"{merchant_slug(merchant)}-{tracking_number}.parcel.json").write_text(
-        json.dumps(parcel, ensure_ascii=False), encoding="utf-8"
-    )
+        Path(f"{merchant_slug(merchant)}-{tracking_number}.parcel.json").write_text(
+            json.dumps(parcel, ensure_ascii=False), encoding="utf-8"
+        )
     return True
 
 
