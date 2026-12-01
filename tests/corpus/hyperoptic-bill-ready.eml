@@ -1,0 +1,27 @@
+Delivered-To: user@example.com
+Authentication-Results: example.org; dkim=pass header.i=@hyperoptic.com header.s=mail
+Return-Path: <no_reply@hyperoptic.com>
+Received: from iws2.hyperoptic.com (iws2.hyperoptic.com. [54.76.207.91])
+        by mx.example.com with ESMTPS id test
+        for <user@example.com>;
+        Mon, 09 Nov 2026 04:50:30 -0800 (PST)
+Date: Mon, 9 Nov 2026 12:50:30 +0000 (GMT)
+From: no_reply@hyperoptic.com
+To: user@example.com
+Message-ID: <hyperoptic-bill-ready-test@prd-bill-api1>
+Subject: Your Hyperoptic bill is ready
+MIME-Version: 1.0
+Content-Type: text/html; charset=UTF-8
+
+<!doctype html>
+<html>
+  <body>
+    <p>Hi Example User,</p>
+    <p>We're getting in touch to let you know that your latest bill is now ready to view in
+       <a href="https://www.hyperoptic.com/myaccount-login/">My Account</a>.</p>
+    <p>Please note that &pound;36.00 will be due for payment in 14 calendar days.</p>
+    <p>To make a payment, please click
+       <a href="https://www.hyperoptic.com/pay-by-link?token=xxxx">here</a>.</p>
+    <p>Thanks for being part of Hyperoptic.</p>
+  </body>
+</html>
