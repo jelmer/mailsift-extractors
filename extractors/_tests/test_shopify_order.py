@@ -60,6 +60,24 @@ def test_shipment_emits_parcel(run_extractor):
     assert parcel["itemShipped"] == {"@type": "Product", "name": "Example Plant"}
 
 
+def test_shipment_with_plural_tracking_numbers_emits_parcel_each(run_extractor):
+    # Patch multi-parcel shipments carry `DPD tracking numbers:`
+    # (plural) with each number on its own line, followed by the
+    # tracking URL in parens. Each number should produce its own
+    # `.parcel.json`.
+    out = run_extractor("shopify-order", "shopify-patch-multi-shipped.eml")
+    assert set(out) == {
+        "patchplants-15000000000001.parcel.json",
+        "patchplants-15000000000002.parcel.json",
+    }
+    for name in out:
+        parcel = out[name]
+        assert parcel["provider"]["@id"] == "dpd"
+        assert parcel["orderNumber"] == "100002"
+        assert parcel["merchant"] == "Patchplants"
+        assert parcel["deliveryStatus"] == "OrderInTransit"
+
+
 def test_shipment_items_and_run_together_carrier_name(run_extractor):
     out = run_extractor("shopify-order", "shopify-shipment-items.eml")
     parcel = out["exampleelectronics-00000000000000000000A.parcel.json"]
