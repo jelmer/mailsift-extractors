@@ -1,0 +1,30 @@
+Authentication-Results: example.org; dkim=pass header.d=tracking.usps.com header.i=@tracking.usps.com
+Sender: auto-reply@tracking.usps.com
+Date: Tue, 08 Dec 2026 20:35:50 +0000
+Mime-Version: 1.0
+Subject: =?UTF-8?q?USPS=C2=AE_Expected_Delivery_on_Tuesday,_December_8,_2026_Betwe?=
+ =?UTF-8?q?en_11:15am_and_2:15pm_9400100000000000000003?=
+From: USPS Tracking <auto-reply@tracking.usps.com>
+To: test@example.org
+Message-Id: <usps-expected-test@tracking.usps.com>
+Content-Transfer-Encoding: quoted-printable
+Content-Type: text/html; charset="utf-8"
+
+<html>
+<body>
+<table><tbody><tr><td>
+<p style=3D"font-family: sans-serif;text-align: left;">Hello <strong></strong>,</p>
+<p style=3D"font-family: sans-serif;text-align: left;">Your item is out for=
+ delivery on December 8, 2026 at 10:09 am in HONOLULU, HI 96813.</p>
+<p style=3D"font-family: sans-serif;text-align: left;">USPS expects to deli=
+ver your package today between 11:15am and 2:15pm.</p>
+<p style=3D"font-family: sans-serif;text-align: left;">Tracking Numbe=
+r: <a href=3D"https://tools.usps.com/go/TrackConfirmAction?tLabels=3D9400100000000000000003">94001000=
+00000000000003</a></p>
+<p style=3D"text-align: left;font-family: sans-serif;">Package Shippe=
+d from: <strong>EXAMPLE SHOP</strong></p>
+</td></tr></tbody></table>
+<p class=3D"MsoNormal" align=3D"center"><b>Out for Delivery</b></p>
+<p class=3D"MsoNormal" align=3D"center"><b>Between 11:15am and 2:15pm</b></p>
+</body>
+</html>
