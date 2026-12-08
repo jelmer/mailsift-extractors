@@ -1,0 +1,8 @@
+name: vision-direct
+order: 50
+from_domains:
+  - e-visiondirect.com
+requires:
+  - html
+require_dkim:
+  - e-visiondirect.com

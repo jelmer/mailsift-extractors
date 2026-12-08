@@ -1,0 +1,42 @@
+Authentication-Results: example.org; dkim=pass header.d=e-visiondirect.com header.i=news@e-visiondirect.com
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed; s=placeholder;
+ d=e-visiondirect.com; b=placeholder
+From: Vision Direct <news@e-visiondirect.com>
+To: test@example.org
+Subject: =?UTF-8?B?V2XigJl2ZSBnb3QgeW91ciBvcmRlciwgVGVzdA==?=
+Date: Mon, 7 Dec 2026 12:37:05 +0000
+Message-ID: <vision-direct-test@e-visiondirect.com>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<!DOCTYPE html>
+<html><body>
+<p>Your order will be on its way soon</p>
+<h1>Your order has been placed, Test</h1>
+<p>Soon you&rsquo;ll have the lenses you need.</p>
+<h2>Order details</h2>
+<table>
+<tr><td>Your order number:</td></tr>
+<tr><td>99999999</td></tr>
+<tr><td>Estimated delivery date:</td></tr>
+<tr><td>08/12/2026</td></tr>
+<tr><td>Delivery address:</td></tr>
+<tr><td>Test User</td></tr>
+<tr><td>+440000000000</td></tr>
+<tr><td>test@example.org</td></tr>
+<tr><td>1 Example Street, EX1 1EX, London, GB</td></tr>
+<tr><td>Delivery method:</td></tr>
+<tr><td>Royal Mail</td></tr>
+<tr><td>Payment method:</td></tr>
+<tr><td>MasterCard</td></tr>
+</table>
+<h3>Your item</h3>
+<table>
+<tr><td>ACUVUE Example 1-Day 90</td></tr>
+</table>
+<table>
+<tr><td>Subtotal:</td><td>&pound; 130.98</td></tr>
+<tr><td>Delivery:</td><td>FREE</td></tr>
+<tr><td>Order total:</td><td>&pound; 130.98</td></tr>
+</table>
+</body></html>
