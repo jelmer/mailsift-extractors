@@ -1,0 +1,8 @@
+name: pretix
+order: 50
+# Pretix is self-hosted by many organizers, so there is no shared
+# from_domain or DKIM identity to pin. The script gates on the
+# `X-Mailer: pretix` header before writing anything.
+subject_regex: "(?i)^\\[[^\\]]+\\]\\s+Ticket-Download\\s*$"
+requires:
+  - html
