@@ -1,0 +1,96 @@
+Return-Path: <ex25-tickets@example-events.org>
+Authentication-Results: mx.google.com;
+       dkim=pass header.i=@example-events.org header.s=presale header.b=placeholder;
+       spf=pass smtp.mailfrom=ex25-tickets@example-events.org;
+       dmarc=pass header.from=example-events.org
+DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/simple; d=example-events.org; s=presale;
+	t=1796589269; bh=placeholder=;
+	h=Subject:From:To:Reply-To:Date;
+	b=placeholder
+From: Example Hackers Meetup <ex25-tickets@example-events.org>
+To: test@example.org
+Reply-To: ex25-tickets@example-events.org
+Subject: [EX25] Ticket-Download
+Date: Sun, 06 Dec 2026 20:34:29 -0000
+Message-ID: <pretix-ex25-ticket-download@example-events.org>
+X-Mailer: pretix
+Auto-Submitted: auto-generated
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============4546597530861198529=="
+
+--===============4546597530861198529==
+Content-Type: multipart/alternative; boundary="===============0001=="
+
+--===============0001==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Dear EX25 participant,
+
+something nice has spawned on your order page! If you want to, you
+can download your ticket(s) here in multiple file formats:
+
+https://tickets.example.org/ex25/order/TESTID1234/os000000000000000/open/0000000000/
+
+You can either print out your ticket or present it on your mobile device.
+
+--
+You are receiving this email because you placed an order for Example Hackers Meetup.
+You can view your order details at the following URL:
+https://tickets.example.org/ex25/order/TESTID1234/os000000000000000/open/0000000000/.
+
+--===============0001==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+<!DOCTYPE html>
+<html><body>
+<h2><a href="https://tickets.example.org/ex25/">Example Hackers Meetup</a></h2>
+<h1>Ticket-Download</h1>
+<p>Dear EX25 participant,</p>
+<p>something nice has spawned on your order page! If you want to, you
+can download your ticket(s) here in multiple file formats:</p>
+<p><a href="https://tickets.example.org/ex25/order/TESTID1234/os000000000000000/open/0000000000/">https://tickets.example.org/ex25/order/TESTID1234/os000000000000000/open/0000000000/</a></p>
+<table class="order-details">
+<tr><td><strong>Order code:</strong></td>
+<td>TESTID1234 (2026-11-01)</td></tr>
+<tr><td><strong>Date:</strong></td>
+<td>Dec. 27 &#8211; 30, 2026</td></tr>
+<tr><td><strong>Location:</strong></td>
+<td>Example Conference Centre, Exampleville</td></tr>
+<tr><td><strong>Details:</strong></td>
+<td><table class="cart-table">
+<tr><td>1x</td><td>Ticket &#8211; Standard</td></tr>
+</table></td></tr>
+<tr><td><strong>Contact:</strong></td>
+<td>Example Events<br/><a href="mailto:ex25-tickets@example-events.org">ex25-tickets@example-events.org</a></td></tr>
+</table>
+<div class="footer">powered by <a href="https://pretix.eu">pretix</a></div>
+</body></html>
+
+--===============0001==--
+
+--===============4546597530861198529==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="EX25-TESTID1234-pdf.pdf"
+
+JVBERi0xLjQKMSAwIG9iajw8L1R5cGUvQ2F0YWxvZy9QYWdlcyAyIDAgUj4+ZW5kb2JqCjIgMCBv
+Ymo8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PmVuZG9iagozIDAgb2JqPDwvVHlw
+ZS9QYWdlL1BhcmVudCAyIDAgUi9NZWRpYUJveFswIDAgMTAwIDEwMF0vQ29udGVudHMgNCAwIFI+
+PmVuZG9iago0IDAgb2JqPDwvTGVuZ3RoIDMwPj5zdHJlYW0KQlQgL0YxIDEyIFRmIDEwIDUwIFRk
+ICh0aWNrZXQpIFRqIEVUCmVuZHN0cmVhbSBlbmRvYmoKeHJlZgowIDUKMDAwMDAwMDAwMCA2NTUz
+NSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTMgMDAwMDAgbiAKMDAwMDAwMDA5OCAw
+MDAwMCBuIAowMDAwMDAwMTcyIDAwMDAwIG4gCnRyYWlsZXI8PC9TaXplIDUvUm9vdCAxIDAgUj4+
+CnN0YXJ0eHJlZgoyNjYKJSVFT0YK
+
+--===============4546597530861198529==
+Content-Type: application/vnd.apple.pkpass
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="EX25-TESTID1234-1-passbook.pkpass"
+
+UEsDBBQAAAAIAHRtcVmzZXRwAQAAAAEAAAAIAAAAcGFzcy5qc29ueQIAUEsBAhQAFAAAAAgAdG1x
+WbNldHABAAAAAQAAAAgAAAAAAAAAAAAAAAAAAAAAAHBhc3MuanNvblBLBQYAAAAAAQABADYAAAAn
+AAAAAAA=
+
+--===============4546597530861198529==--
