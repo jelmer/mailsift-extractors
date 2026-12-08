@@ -13,9 +13,15 @@ After tag-stripping, the body carries the same number after
 ("... delivered to a parcel locker at 1:02 pm on November 1, 2026 in
 CITY, ST 00000") and the shipper ("Package Shipped from: <NAME>").
 
+An "Expected Delivery" mail gives the day, and often a window, in the
+subject:
+
+    USPS® Expected Delivery on Tuesday, December 8, 2026 Between 11:15am and 2:15pm 9400100000000000000000
+
 Emits a `.parcel.json` keyed by the tracking number; mailsift merges
-the updates for one parcel into a single record. The delivery address
-is not recorded.
+the updates for one parcel into a single record, so the expected
+window moves when USPS revises it. The delivery address is not
+recorded.
 """
 
 from __future__ import annotations
@@ -37,6 +43,12 @@ BODY_TRACKING_RE = re.compile(r"Tracking Number:\s*([A-Z0-9]{13,34})", re.IGNORE
 DELIVERED_AT_RE = re.compile(
     r"delivered\b.*?\bat\s+(?P<time>\d{1,2}:\d{2}\s*[ap]\.?m\.?)\s+on\s+"
     r"(?P<date>[A-Z][a-z]+\s+\d{1,2},\s+\d{4})",
+    re.IGNORECASE,
+)
+EXPECTED_RE = re.compile(
+    r"Expected Delivery (?:on|by)\s+(?:[A-Z][a-z]+,\s+)?"
+    r"(?P<date>[A-Z][a-z]+\s+\d{1,2},\s+\d{4})"
+    r"(?:\s+Between\s+(?P<start>\d{1,2}:\d{2}\s*[ap]m)\s+and\s+(?P<end>\d{1,2}:\d{2}\s*[ap]m))?",
     re.IGNORECASE,
 )
 SHIPPER_RE = re.compile(
@@ -72,6 +84,29 @@ def parse_delivered_at(text: str) -> str | None:
     return moment.strftime("%Y-%m-%dT%H:%M:%S")
 
 
+def parse_expected(subject: str) -> tuple[str, str] | None:
+    """The expected delivery as (from, until): ISO date-times for a
+    window, or the bare ISO date twice when USPS names only the day."""
+    m = EXPECTED_RE.search(subject)
+    if not m:
+        return None
+    try:
+        day = datetime.strptime(m.group("date"), "%B %d, %Y")
+    except ValueError:
+        return None
+    if not m.group("start"):
+        return day.date().isoformat(), day.date().isoformat()
+
+    def at(clock: str) -> str:
+        t = datetime.strptime(clock.replace(" ", "").upper(), "%I:%M%p")
+        return day.replace(hour=t.hour, minute=t.minute).strftime("%Y-%m-%dT%H:%M:%S")
+
+    try:
+        return at(m.group("start")), at(m.group("end"))
+    except ValueError:
+        return None
+
+
 def main() -> int:
     mail = read_message()
     subject = mail.subject or ""
@@ -98,6 +133,9 @@ def main() -> int:
         delivered = parse_delivered_at(text)
         if delivered:
             parcel["actualDeliveryTime"] = delivered
+    expected = parse_expected(subject)
+    if expected and status != "Delivered":
+        parcel["expectedArrivalFrom"], parcel["expectedArrivalUntil"] = expected
     shipper = SHIPPER_RE.search(text)
     if shipper:
         parcel["merchant"] = shipper.group("shipper").strip()

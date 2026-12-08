@@ -22,6 +22,15 @@ def test_delivered_to_parcel_locker(run_extractor):
     assert "HONOLULU" not in str(parcel)
 
 
+def test_expected_delivery_window(run_extractor):
+    out = run_extractor("usps", "usps-expected-delivery.eml")
+    parcel = out["usps-9400100000000000000003.parcel.json"]
+    assert parcel["expectedArrivalFrom"] == "2026-12-08T11:15:00"
+    assert parcel["expectedArrivalUntil"] == "2026-12-08T14:15:00"
+    assert parcel["merchant"] == "EXAMPLE SHOP"
+    assert "HONOLULU" not in str(parcel)
+
+
 def test_status_from_subject():
     import importlib.util
     from pathlib import Path
@@ -38,3 +47,17 @@ def test_status_from_subject():
         == "Delivered"
     )
     assert usps.status_from_subject("USPS® Something new 9400") is None
+
+
+def test_parse_expected_day_only():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "usps.py"
+    spec = importlib.util.spec_from_file_location("usps", path)
+    usps = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(usps)
+    assert usps.parse_expected(
+        "USPS® Expected Delivery by Friday, December 11, 2026 arriving by 9:00pm 9400"
+    ) == ("2026-12-11", "2026-12-11")
+    assert usps.parse_expected("USPS® Item Delivered, Front Door/Porch 9400") is None
