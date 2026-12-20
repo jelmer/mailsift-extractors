@@ -150,19 +150,55 @@ explicit beats clever.
 
 ### Timestamps
 
-Mail gives times as wall-clock times somewhere. An artifact should say
-where, by carrying the UTC offset (`2024-07-16T08:45:00+02:00`); a time
-without one (`2024-07-16T08:45:00`) is filed as floating and shows up
-at that wall-clock time wherever the calendar is read.
+Mail gives times as wall-clock times somewhere: at the departure
+airport, at the hotel, at your front door. An artifact should say
+where, by carrying the UTC offset (`2024-07-16T08:45:00+02:00`). The
+pipeline turns such a time into the right instant; a time without an
+offset (`2024-07-16T08:45:00`) is filed as floating and shows up at
+that wall-clock time wherever the calendar is read, which is wrong as
+soon as you look at it from another timezone.
 
-`localize()` in `_lib/timezones.py` attaches the offset, given the
-zones the time could be in, and leaves the time floating when they
-don't agree on one. For a train that is the zone of the departure or
-arrival station: `station_zones()` in `_lib/stations.py` looks a
-station up by name in Trainline's
+So an extractor that emits a time is expected to work out the offset:
+
+- from the place the mail states. `_lib/timezones.py` has lookups for
+  airports (by IATA code or name), countries and postal addresses, and
+  `localize()` to apply the result. A flight departs in the departure
+  airport's zone and arrives in the arrival airport's;
+- from the vendor, when it only operates in one zone (a national
+  parcel carrier, a domestic train operator);
+- from the mail itself, when it prints an offset or zone next to the
+  time.
+
+When none of those settles it, emit the time without an offset. Don't
+guess: a floating time is right for whoever is in the same place as
+the event, while a wrong offset is wrong for everybody. The lookups
+return every zone a place could be in and `localize()` only attaches
+an offset when they agree, so an ambiguous name ("Springfield") comes
+out floating without the extractor having to notice.
+
+```python
+from datetime import datetime
+from timezones import airport_zones, localize
+
+departure = datetime(2024, 7, 16, 8, 45)
+localize(departure, airport_zones("AMS")).isoformat()
+# '2024-07-16T08:45:00+02:00'
+localize(departure, airport_zones(name="Springfield")).isoformat()
+# '2024-07-16T08:45:00'
+```
+
+Railway stations are looked up by name with `station_zones()` from
+`_lib/stations.py`. It reads Trainline's
 [stations dataset](https://github.com/trainline-eu/stations), which is
-a git submodule in `_lib/trainline-stations`. Update the submodule to
+a git submodule in `_lib/trainline-stations`; update the submodule to
 pick up new stations.
+
+Do date arithmetic (an arrival after midnight, the year a boarding
+pass leaves off) on the naive values and localize last, and keep slugs
+and identifiers derived from the naive time so they stay stable. Dates
+without a time need no zone.
+
+The airport lookup needs the `airportsdata` package.
 
 ### Outgoing parcels
 

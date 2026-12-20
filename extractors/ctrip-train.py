@@ -37,6 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 BOOKING_RE = re.compile(r"^Booking No\.\n(E\d+)$", re.MULTILINE)
 ROUTE_RE = re.compile(
@@ -71,7 +72,9 @@ def split_route(route: str) -> tuple[str, str]:
 
 
 def parse_time(value: str) -> str:
-    return datetime.strptime(value, "%H:%M %d %b, %Y").strftime("%Y-%m-%dT%H:%M:%S")
+    # These mails are for trains in mainland China, which keeps one time.
+    when = datetime.strptime(value, "%H:%M %d %b, %Y")
+    return localize(when, "Asia/Shanghai").isoformat()
 
 
 def main() -> int:

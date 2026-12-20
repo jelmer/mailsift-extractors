@@ -39,8 +39,8 @@ def test_four_segment_eticket_emits_four_reservations(run_extractor):
         "iataCode": "AMS",
         "address": "Amsterdam",
     }
-    assert flight1["departureTime"] == "2026-09-21T17:10:00"
-    assert flight1["arrivalTime"] == "2026-09-21T19:30:00"
+    assert flight1["departureTime"] == "2026-09-21T17:10:00+01:00"
+    assert flight1["arrivalTime"] == "2026-09-21T19:30:00+02:00"
     assert flight1["pending:cabinClass"] == "Economy Class"
     assert flight1["pending:bookingClass"] == "Q"
 
@@ -57,5 +57,5 @@ def test_eticket_captures_per_segment_cabin_and_booking_class(run_extractor):
     assert flight3["pending:bookingClass"] == "J"
     assert flight3["departureAirport"]["iataCode"] == "TRD"
     assert flight3["arrivalAirport"]["iataCode"] == "AMS"
-    assert flight3["departureTime"] == "2026-09-28T17:10:00"
-    assert flight3["arrivalTime"] == "2026-09-28T19:25:00"
+    assert flight3["departureTime"] == "2026-09-28T17:10:00+02:00"
+    assert flight3["arrivalTime"] == "2026-09-28T19:25:00+02:00"

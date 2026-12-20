@@ -58,6 +58,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 _MONTHS = {
     m: i + 1
@@ -152,6 +153,10 @@ def airport(iata: str, city: str, terminal: str | None = None) -> dict:
     return out
 
 
+def localized(when: datetime, iata: str, city: str) -> str:
+    return localize(when, airport_zones(iata, name=city.strip())).isoformat()
+
+
 def parse_clock(value: str) -> time:
     return datetime.strptime(value.upper(), "%I:%M %p").time()
 
@@ -235,8 +240,12 @@ def legacy_segments(text: str, html: str) -> list[dict]:
                 "airline": airline,
                 "departureAirport": airport(seg.group("dep"), seg.group("dep_city")),
                 "arrivalAirport": airport(seg.group("arr"), seg.group("arr_city")),
-                "departureTime": departure.isoformat(),
-                "arrivalTime": arrival.isoformat(),
+                "departureTime": localized(
+                    departure, seg.group("dep"), seg.group("dep_city")
+                ),
+                "arrivalTime": localized(
+                    arrival, seg.group("arr"), seg.group("arr_city")
+                ),
                 "pending:cabinClass": seg.group("cabin"),
                 "pending:bookingClass": seg.group("booking_class"),
             },
@@ -305,7 +314,7 @@ def modern_segments(text: str) -> list[dict]:
         flight = {
             "@type": "Flight",
             "flightNumber": seg.group("number"),
-            # TODO: this template carries no IATA code for the airline;
+            # TODO(jelmer): this template carries no IATA code for the airline;
             # map well-known names to codes if the flight-number prefix
             # turns out to matter downstream.
             "airline": {"@type": "Airline", "name": seg.group("airline")},
@@ -315,8 +324,10 @@ def modern_segments(text: str) -> list[dict]:
             "arrivalAirport": airport(
                 seg.group("arr"), seg.group("arr_city"), seg.group("arr_terminal")
             ),
-            "departureTime": departure.isoformat(),
-            "arrivalTime": arrival.isoformat(),
+            "departureTime": localized(
+                departure, seg.group("dep"), seg.group("dep_city")
+            ),
+            "arrivalTime": localized(arrival, seg.group("arr"), seg.group("arr_city")),
             "pending:cabinClass": seg.group("cabin"),
         }
         if seg.group("booking_class"):

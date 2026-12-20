@@ -53,8 +53,8 @@ def test_confirmation_emits_one_reservation_per_flight(run_extractor):
                 "flightNumber": "183",
                 "departureAirport": _HKG,
                 "arrivalAirport": _AMM,
-                "departureTime": "2014-01-09T21:25:00",
-                "arrivalTime": "2014-01-10T06:15:00",
+                "departureTime": "2014-01-09T21:25:00+08:00",
+                "arrivalTime": "2014-01-10T06:15:00+02:00",
             }
         ),
         "rj-AAAAAA-RJ151.reservation.json": _html_reservation(
@@ -62,8 +62,8 @@ def test_confirmation_emits_one_reservation_per_flight(run_extractor):
                 "flightNumber": "151",
                 "departureAirport": _AMM,
                 "arrivalAirport": _AMS,
-                "departureTime": "2014-01-10T08:35:00",
-                "arrivalTime": "2014-01-10T11:55:00",
+                "departureTime": "2014-01-10T08:35:00+02:00",
+                "arrivalTime": "2014-01-10T11:55:00+01:00",
             }
         ),
     }
@@ -80,8 +80,8 @@ def test_schedule_change_emits_retimed_flights(run_extractor):
                 "flightNumber": "183",
                 "departureAirport": _HKG,
                 "arrivalAirport": _AMM,
-                "departureTime": "2014-01-09T21:25:00",
-                "arrivalTime": "2014-01-10T05:15:00",
+                "departureTime": "2014-01-09T21:25:00+08:00",
+                "arrivalTime": "2014-01-10T05:15:00+02:00",
             }
         ),
         "rj-AAAAAA-RJ151.reservation.json": _html_reservation(
@@ -89,8 +89,8 @@ def test_schedule_change_emits_retimed_flights(run_extractor):
                 "flightNumber": "151",
                 "departureAirport": _AMM,
                 "arrivalAirport": _AMS,
-                "departureTime": "2014-01-10T07:35:00",
-                "arrivalTime": "2014-01-10T11:55:00",
+                "departureTime": "2014-01-10T07:35:00+02:00",
+                "arrivalTime": "2014-01-10T11:55:00+01:00",
             }
         ),
     }
@@ -130,8 +130,8 @@ def test_itinerary_receipt_infers_year_and_overnight_arrival(run_extractor):
                     "alternateName": "Terminal 1",
                 },
                 "arrivalAirport": {"@type": "Airport", "name": "Amman"},
-                "departureTime": "2014-01-09T21:25:00",
-                "arrivalTime": "2014-01-10T06:15:00",
+                "departureTime": "2014-01-09T21:25:00+08:00",
+                "arrivalTime": "2014-01-10T06:15:00+02:00",
             }
         ),
         "rj-AAAAAA-RJ151.reservation.json": _receipt_reservation(
@@ -139,8 +139,8 @@ def test_itinerary_receipt_infers_year_and_overnight_arrival(run_extractor):
                 "flightNumber": "151",
                 "departureAirport": {"@type": "Airport", "name": "Amman"},
                 "arrivalAirport": {"@type": "Airport", "name": "Amsterdam"},
-                "departureTime": "2014-01-10T08:35:00",
-                "arrivalTime": "2014-01-10T11:55:00",
+                "departureTime": "2014-01-10T08:35:00+02:00",
+                "arrivalTime": "2014-01-10T11:55:00+01:00",
             }
         ),
     }

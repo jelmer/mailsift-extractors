@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import address_zones, localize
 
 CONFIRMED_SUBJECT_RE = re.compile(r"^Booking Confirmation (Thon .+)$", re.IGNORECASE)
 CANCELLED_SUBJECT_RE = re.compile(
@@ -161,16 +162,18 @@ def main() -> int:
             "wayfare": "https://jelmer.github.io/wayfare/ns#",
         }
 
+    hotel_address = address(lines)
+    zones = address_zones(hotel_address)
     reservation: dict = {
         "@context": context,
         "@type": "LodgingReservation",
         "reservationNumber": f"thon-{ref}",
-        "checkinTime": checkin.strftime("%Y-%m-%dT%H:%M:%S"),
-        "checkoutTime": checkout.strftime("%Y-%m-%dT%H:%M:%S"),
+        "checkinTime": localize(checkin, zones).isoformat(),
+        "checkoutTime": localize(checkout, zones).isoformat(),
         "reservationFor": {
             "@type": "LodgingBusiness",
             "name": confirmed[1],
-            "address": address(lines),
+            "address": hotel_address,
         },
     }
     if composition:

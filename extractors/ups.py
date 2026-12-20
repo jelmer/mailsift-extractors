@@ -163,6 +163,9 @@ def main() -> int:
     window_start: datetime | None = None
     window_end: datetime | None = None
 
+    # TODO(jelmer): the times below are local to the delivery address, which
+    # these mails do not give, so they stay floating. Work out the zone
+    # if a template turns up that names the destination.
     if status == "OutForDelivery":
         m = WINDOW_RE.search(text)
         if m:
@@ -172,21 +175,17 @@ def main() -> int:
                 eh, em = (int(x) for x in m.group("end").split(":"))
                 window_start = day.replace(hour=sh, minute=sm)
                 window_end = day.replace(hour=eh, minute=em)
-                parcel["expectedArrivalFrom"] = window_start.strftime(
-                    "%Y-%m-%dT%H:%M:%S"
-                )
-                parcel["expectedArrivalUntil"] = window_end.strftime(
-                    "%Y-%m-%dT%H:%M:%S"
-                )
+                parcel["expectedArrivalFrom"] = window_start.isoformat()
+                parcel["expectedArrivalUntil"] = window_end.isoformat()
     elif status == "Delivered":
         m = DELIVERED_RE.search(text)
         if m:
             day = parse_date(m.group("date"))
             if day is not None:
                 h, mm = (int(x) for x in m.group("time").split(":"))
-                parcel["actualDeliveryTime"] = day.replace(hour=h, minute=mm).strftime(
-                    "%Y-%m-%dT%H:%M:%S"
-                )
+                parcel["actualDeliveryTime"] = day.replace(
+                    hour=h, minute=mm
+                ).isoformat()
     else:
         # Initial shipping notification: include just the date.
         m = SCHEDULED_DATE_RE.search(text)

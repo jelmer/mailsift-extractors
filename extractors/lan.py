@@ -41,6 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, read_message, strip_html
+from timezones import airport_zones, localize
 
 _MONTHS = {
     "january": 1,
@@ -150,14 +151,20 @@ def _eticket_segment(lines: list[str], i: int) -> dict:
 
     flight_m = FLIGHT_RE.match(lines[i])
     assert flight_m is not None
+    origin = _airport(dep_airport)
+    destination = _airport(arr_airport)
     flight: dict = {
         "@type": "Flight",
         "flightNumber": flight_m.group("number"),
         "airline": _airline(flight_m.group("airline")),
-        "departureAirport": _airport(dep_airport),
-        "arrivalAirport": _airport(arr_airport),
-        "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-        "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+        "departureAirport": origin,
+        "arrivalAirport": destination,
+        "departureTime": localize(
+            dep_dt, airport_zones(origin["iataCode"], name=origin["name"])
+        ).isoformat(),
+        "arrivalTime": localize(
+            arr_dt, airport_zones(destination["iataCode"], name=destination["name"])
+        ).isoformat(),
     }
     for line in lines[i + 1 : i + 3]:
         if m := CABIN_RE.match(line):

@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import address_zones, localize
 
 SUBJECT_VENUE_RE = re.compile(
     r"Confirmation of your booking at\s+(.+?)\s*$", re.IGNORECASE
@@ -67,6 +68,26 @@ def resolve_year(date_str: str, mail_date: datetime | None) -> datetime | None:
         if d.date() >= mail_date.date():
             return d
     return None
+
+
+def venue_zones(text: str, venue: str) -> frozenset[str]:
+    """The zones the restaurant could be in, from the address under its name.
+
+    The address is written `<street> <postcode> <town>` with no country,
+    so this only places British restaurants, by their postcode.
+    """
+    # TODO(jelmer): place restaurants outside the UK.
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for i, line in enumerate(lines[:-1]):
+        if line != venue:
+            continue
+        words = lines[i + 1].split()
+        # Drop the town, which may be several words, to end on the postcode.
+        for end in range(len(words), max(len(words) - 4, 0), -1):
+            zones = address_zones(" ".join(words[:end]))
+            if zones:
+                return zones
+    return frozenset()
 
 
 def main() -> int:
@@ -110,18 +131,20 @@ def main() -> int:
     if (m := PEOPLE_RE.search(text)) is not None:
         party_size = int(m.group(1))
 
+    zones = venue_zones(text, venue)
+
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "FoodEstablishmentReservation",
         "reservationNumber": f"restaurant-information-{res_id}",
-        "startTime": start.strftime("%Y-%m-%dT%H:%M:%S"),
+        "startTime": localize(start, zones).isoformat(),
         "reservationFor": {
             "@type": "FoodEstablishment",
             "name": venue,
         },
     }
     if end is not None:
-        reservation["endTime"] = end.strftime("%Y-%m-%dT%H:%M:%S")
+        reservation["endTime"] = localize(end, zones).isoformat()
     if party_size is not None:
         reservation["partySize"] = party_size
 

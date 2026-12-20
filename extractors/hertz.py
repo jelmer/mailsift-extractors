@@ -40,6 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import address_zones, airport_zones, localize, us_state_zones
 
 CONFIRMATION_RE = re.compile(
     r"reservation confirmation number is:?\s*([A-Z0-9]{6,})", re.IGNORECASE
@@ -50,6 +51,9 @@ WHEN_RE = re.compile(
     r"^[A-Za-z]{3},\s*(\d{1,2})\s+([A-Za-z]{3}),?\s+(\d{4})\s+at\s+(\d{1,2}):(\d{2})$"
 )
 TOTAL_RE = re.compile(r"^([\d,]+\.\d{2})\s+([A-Z]{3})$")
+AIRPORT_RE = re.compile(r"\b(?:airport|arpt|apt)\b", re.IGNORECASE)
+# The state in "Example City, EX 0-0000".
+US_STATE_RE = re.compile(r",\s*([A-Z]{2})\s+[0-9]")
 
 MONTHS = {
     m: i
@@ -91,6 +95,27 @@ def pickup_and_return(lines: list[str]) -> tuple[str | None, str | None]:
         if is_label(line, "Pick Up time") and is_label(lines[i + 1], "Return time"):
             return lines[i + 2], lines[i + 3]
     return value_after(lines, "Pick Up time"), value_after(lines, "Return time")
+
+
+def branch_zones(lines: list[str], branch: str | None) -> frozenset[str]:
+    """The zones the branch could be in.
+
+    The line under the street address is `Tromso, NO` abroad and
+    `Example City, EX 0-0000` in the US, so only the former names a
+    country. Failing that, an airport branch may be known by its name.
+    """
+    for i, line in enumerate(lines[:-2]):
+        if is_label(line, "Address"):
+            state = US_STATE_RE.search(lines[i + 2])
+            zones = address_zones(lines[i + 2]) or us_state_zones(
+                state.group(1) if state else None
+            )
+            if zones:
+                return zones
+            break
+    if branch and AIRPORT_RE.search(branch):
+        return airport_zones(name=branch)
+    return frozenset()
 
 
 def is_label(line: str, label: str) -> bool:
@@ -136,17 +161,21 @@ def main() -> int:
         return 0
     dropoff_at = parse_when(return_text)
 
+    # One branch for both ends; with separate ones the mail has no
+    # "Pickup and Return Location" and the times stay floating.
+    branch = value_after(lines, "Pickup and Return Location")
+    zones = branch_zones(lines, branch) if branch else frozenset()
+
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "RentalCarReservation",
         "reservationNumber": confirmation,
         "provider": {"@type": "Organization", "name": "Hertz"},
-        "pickupTime": pickup_at.strftime("%Y-%m-%dT%H:%M:%S"),
+        "pickupTime": localize(pickup_at, zones).isoformat(),
     }
     if dropoff_at is not None:
-        reservation["dropoffTime"] = dropoff_at.strftime("%Y-%m-%dT%H:%M:%S")
+        reservation["dropoffTime"] = localize(dropoff_at, zones).isoformat()
 
-    branch = value_after(lines, "Pickup and Return Location")
     if branch:
         pickup: dict = {"@type": "Place", "name": branch}
         address = value_after(lines, "Address")

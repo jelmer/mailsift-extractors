@@ -12,8 +12,8 @@ def test_delivery_slot(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Sainsbury's delivery",
-            "startDate": "2026-03-17T11:37:00",
-            "endDate": "2026-03-17T12:37:00",
+            "startDate": "2026-03-17T11:37:00+00:00",
+            "endDate": "2026-03-17T12:37:00+00:00",
             "location": {"@type": "Place", "address": "EC1A 1AA"},
         },
         "reservationNumber": "sainsburys-9999999999",
@@ -32,8 +32,8 @@ def test_order_confirmation(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Sainsbury's delivery",
-            "startDate": "2026-08-17T11:00:00",
-            "endDate": "2026-08-17T15:00:00",
+            "startDate": "2026-08-17T11:00:00+01:00",
+            "endDate": "2026-08-17T15:00:00+01:00",
             "location": {"@type": "Place", "address": "EC1A 1AA"},
         },
         "reservationNumber": "sainsburys-9999999999",

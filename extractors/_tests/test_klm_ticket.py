@@ -27,7 +27,7 @@ def test_return_trip_emits_both_legs_and_the_ticket_pdf(run_extractor):
                 "name": "Springfield",
                 "iataCode": "BBB",
             },
-            "departureTime": "2017-05-12T08:40:00",
+            "departureTime": "2017-05-12T08:40:00-10:00",
         },
     }
     assert out["klm-aaaaaa-2.reservation.json"]["reservationFor"][
@@ -35,7 +35,7 @@ def test_return_trip_emits_both_legs_and_the_ticket_pdf(run_extractor):
     ] == {"@type": "Airport", "name": "Springfield", "iataCode": "BBB"}
     assert (
         out["klm-aaaaaa-2.reservation.json"]["reservationFor"]["departureTime"]
-        == "2017-05-22T03:00:00"
+        == "2017-05-22T03:00:00-05:00"
     )
     ticket = out["klm-aaaaaa.ticket.pdf"]
     assert isinstance(ticket, bytes)
@@ -62,4 +62,4 @@ def test_dutch_single_leg_keeps_the_bare_reference(run_extractor):
         "name": "Voorbeeldstad",
         "iataCode": "CCC",
     }
-    assert reservation["reservationFor"]["departureTime"] == "2019-09-08T17:25:00"
+    assert reservation["reservationFor"]["departureTime"] == "2019-09-08T17:25:00-10:00"

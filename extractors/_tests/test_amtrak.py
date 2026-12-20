@@ -26,11 +26,11 @@ def test_roundtrip_emits_two_reservations_receipt_and_ticket(run_extractor):
         "name": "NEW YORK (PENN STATION)",
         "address": "NY",
     }
-    assert trip["departureTime"] == "2020-02-21T17:20:00"
+    assert trip["departureTime"] == "2020-02-21T17:20:00-05:00"
 
     return_leg = out["amtrak-AAABBB-170.reservation.json"]
     assert return_leg["reservationFor"]["trainNumber"] == "170"
-    assert return_leg["reservationFor"]["departureTime"] == "2020-02-24T08:30:00"
+    assert return_leg["reservationFor"]["departureTime"] == "2020-02-24T08:30:00-05:00"
 
     receipt = out["amtrak-0000000000000.receipt.json"]
     assert receipt["merchant"] == "Amtrak"

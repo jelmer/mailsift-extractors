@@ -45,6 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 HEADER = [
     "FLIGHT",
@@ -187,8 +188,10 @@ def main() -> int:
                 },
                 "departureAirport": {"@type": "Airport", "iataCode": origin},
                 "arrivalAirport": {"@type": "Airport", "iataCode": destination},
-                "departureTime": departure.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arrival.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(departure, airport_zones(origin)).isoformat(),
+                "arrivalTime": localize(
+                    arrival, airport_zones(destination)
+                ).isoformat(),
                 "pending:cabinClass": cabin,
                 "pending:bookingClass": booking_class,
             },

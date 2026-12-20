@@ -37,6 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 BOOKING_RE = re.compile(r"(?:Booking code|Boekingscode):\s*([A-Z0-9]{5,7})")
 # `London (LHR)` - the IATA code is what we key the airport on. City
@@ -163,7 +164,10 @@ def main() -> int:
                     "name": leg["dest_name"],
                     "iataCode": leg["dest"],
                 },
-                "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    leg["departs"],
+                    airport_zones(leg["origin"], name=leg["origin_name"]),
+                ).isoformat(),
             },
         }
         # Suffix the slug per leg so the outbound doesn't overwrite the

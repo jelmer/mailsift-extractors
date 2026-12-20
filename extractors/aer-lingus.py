@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 FLIGHT_RE = re.compile(r"^([A-Z0-9]{2})0*(\d{1,4}) - \w{3} (\d{1,2} \w{3} \d{4})$")
 PLACE_RE = re.compile(r"^(.+?)(?:-Terminal (\S+))? \(([A-Z]{3})\) (\d{2}:\d{2})$")
@@ -103,8 +104,12 @@ def main() -> int:
             "airline": {"@type": "Airline", "iataCode": flight.group(1)},
             "departureAirport": airport(departs),
             "arrivalAirport": airport(arrives),
-            "departureTime": departure.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arrival.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                departure, airport_zones(departs.group(3), name=departs.group(1))
+            ).isoformat(),
+            "arrivalTime": localize(
+                arrival, airport_zones(arrives.group(3), name=arrives.group(1))
+            ).isoformat(),
         }
         if departs.group(2):
             segment["departureTerminal"] = departs.group(2)

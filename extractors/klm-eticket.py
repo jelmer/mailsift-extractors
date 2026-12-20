@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 # Dutch month names as KLM writes them. Weekday and month are both
 # lowercase, single spaces between components.
@@ -120,6 +121,11 @@ def airport(city: str, name: str, iata: str) -> dict:
         "iataCode": iata.strip(),
         "address": city.strip(),
     }
+
+
+def localized(when: datetime, city: str, name: str, iata: str) -> str:
+    zones = airport_zones(iata.strip(), name=name.strip(), hint=city.strip())
+    return localize(when, zones).isoformat()
 
 
 def _clean_lines(text: str) -> list[str]:
@@ -244,8 +250,8 @@ def _parse_segments(lines: list[str], booking: str) -> list[dict]:
             },
             "departureAirport": airport(**dep_airport_m.groupdict()),
             "arrivalAirport": airport(**arr_airport_m.groupdict()),
-            "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localized(dep_dt, **dep_airport_m.groupdict()),
+            "arrivalTime": localized(arr_dt, **arr_airport_m.groupdict()),
         }
         if cabin:
             flight["pending:cabinClass"] = cabin

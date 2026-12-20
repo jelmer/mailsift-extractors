@@ -31,8 +31,8 @@ def test_return_trip_emits_one_reservation_per_leg(run_extractor):
                 "airline": LUFTHANSA,
                 "departureAirport": LHR,
                 "arrivalAirport": FRA,
-                "departureTime": "2015-07-25T11:30:00",
-                "arrivalTime": "2015-07-25T14:05:00",
+                "departureTime": "2015-07-25T11:30:00+01:00",
+                "arrivalTime": "2015-07-25T14:05:00+02:00",
                 "pending:cabinClass": "Economy",
             }
         ),
@@ -44,8 +44,8 @@ def test_return_trip_emits_one_reservation_per_leg(run_extractor):
                 "airline": LUFTHANSA,
                 "departureAirport": FRA,
                 "arrivalAirport": HND,
-                "departureTime": "2015-07-25T18:05:00",
-                "arrivalTime": "2015-07-26T12:15:00",
+                "departureTime": "2015-07-25T18:05:00+02:00",
+                "arrivalTime": "2015-07-26T12:15:00+09:00",
                 "pending:cabinClass": "Economy",
             }
         ),
@@ -56,8 +56,8 @@ def test_return_trip_emits_one_reservation_per_leg(run_extractor):
                 "airline": {"@type": "Airline", "iataCode": "NH", "name": "ANA"},
                 "departureAirport": HND,
                 "arrivalAirport": LHR,
-                "departureTime": "2015-08-16T11:40:00",
-                "arrivalTime": "2015-08-16T16:10:00",
+                "departureTime": "2015-08-16T11:40:00+09:00",
+                "arrivalTime": "2015-08-16T16:10:00+01:00",
                 "pending:cabinClass": "Economy",
             }
         ),

@@ -32,12 +32,13 @@ from __future__ import annotations
 import json
 import re
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import abbreviation_offset, address_zones, localize
 
 ORDER_LINK_RE = re.compile(r"link\.dice\.fm/([A-Za-z0-9]+)")
 EVENT_LINK_RE = re.compile(r"dice\.fm/event/([A-Za-z0-9-]+)")
@@ -122,6 +123,12 @@ MONTHS = {
     "Nov": 11,
     "Dec": 12,
 }
+
+
+def stated_offset(value: str) -> timezone | None:
+    """The offset the abbreviation ending a `Date & time` line stands for."""
+    m = DATE_TIME_RE.match(value.strip())
+    return abbreviation_offset(m.group("tz")) if m else None
 
 
 def parse_datetime(value: str, reference: datetime | None) -> datetime | None:
@@ -210,13 +217,20 @@ def main() -> int:
     if (m := ORDER_LINK_RE.search(mail.html)) is not None:
         order_id = m.group(1)
 
+    # The line says which zone it is in; failing that, the venue does.
+    offset = stated_offset(date_time_raw)
+    if offset is not None:
+        start = start_dt.replace(tzinfo=offset)
+    else:
+        start = localize(start_dt, address_zones(venue_address))
+
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "EventReservation",
         "reservationFor": {
             "@type": "Event",
             "name": event_name,
-            "startDate": start_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+            "startDate": start.isoformat(),
             "location": {
                 "@type": "Place",
                 "name": venue_name,
