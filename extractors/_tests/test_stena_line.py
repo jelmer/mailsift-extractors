@@ -22,7 +22,7 @@ def test_eticket_emits_boat_reservation(run_extractor):
                 "@type": "BoatTerminal",
                 "name": "Hook Of Holland",
             },
-            "departureTime": "2025-05-10T23:00:00",
+            "departureTime": "2025-05-10T23:00:00+01:00",
             "arrivalTime": "2025-05-11T08:00:00",
             "vehicleName": "Stena Britannica",
         },

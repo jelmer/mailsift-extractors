@@ -28,7 +28,7 @@ tests/
 ## Running the tests
 
 ```sh
-pip install pytest pypdf airportsdata
+pip install pytest pypdf airportsdata geonamescache
 pytest extractors/_tests
 ```
 

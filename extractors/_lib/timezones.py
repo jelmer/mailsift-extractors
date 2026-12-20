@@ -255,31 +255,99 @@ def _country_code(country: str) -> str | None:
     return _country_codes().get(country.casefold())
 
 
+@dataclass(frozen=True)
+class _City:
+    zone: str
+    # The state's postal abbreviation in the US, a number elsewhere.
+    region: str
+
+
+@cache
+def _cities_by_country() -> dict[str, list[dict[str, Any]]]:
+    import geonamescache
+
+    cities: dict[str, list[dict[str, Any]]] = {}
+    # Smaller places share their names too widely to tell apart.
+    gazetteer = geonamescache.GeonamesCache(min_city_population=15000)
+    for city in gazetteer.get_cities().values():
+        cities.setdefault(city["countrycode"], []).append(city)
+    return cities
+
+
+@cache
+def _city_index(country: str) -> dict[tuple[str, ...], frozenset[_City]]:
+    """The cities of a country by each of the names they go by."""
+    index: dict[tuple[str, ...], set[_City]] = {}
+    for row in _cities_by_country().get(country, ()):
+        city = _City(zone=row["timezone"], region=row["admin1code"])
+        index.setdefault(words(row["name"]), set()).add(city)
+        for name in row["alternatenames"]:
+            # GeoNames lists abbreviations and other scripts as names too.
+            if len(name) > 3 and name.isascii():
+                index.setdefault(words(name), set()).add(city)
+    index.pop((), None)
+    return {name: frozenset(cities) for name, cities in index.items()}
+
+
+@cache
+def european_countries() -> frozenset[str]:
+    """The ISO codes of the countries of Europe, for `town_zones()`."""
+    import geonamescache
+
+    countries = geonamescache.GeonamesCache().get_countries()
+    return frozenset(
+        code for code, row in countries.items() if row["continentcode"] == "EU"
+    )
+
+
+def town_zones(name: str, countries: Iterable[str]) -> frozenset[str]:
+    """The zones of the towns called `name`, in any of their spellings.
+
+    `countries` are the ISO codes of where the town can be, which a
+    name needs to mean much: pass the vendor's own country, or
+    `european_countries()` for one that operates across the continent.
+    Only towns of some size are known.
+
+    The whole of `name` has to be the town. Taking the start of a
+    longer name for one finds Hook in Hampshire in `Hook of Holland`.
+    """
+    given = words(name)
+    return frozenset(
+        city.zone
+        for country in set(countries)
+        for city in _city_index(country).get(given, ())
+    )
+
+
 def country_zones(
     country: str, locality: str | None = None, region: str | None = None
 ) -> frozenset[str]:
     """The zones of a country, given as its ISO 3166 code or English name.
 
     A country with more than one zone returns them all, unless
-    `locality` names a city in it that has an airport, or `region` a
-    state or province that has one, which then stand in for it. The
-    United States go by `region` alone, since too many of its towns
-    share a name with one in another state.
+    `locality` names a town in it or `region` a state or province,
+    which then stand in for it. A town in the United States only counts
+    together with its state, since too many share a name with one in
+    another state.
+
+    Only towns of some size are known, so in a country with several
+    zones a small town leaves all of them standing.
     """
     code = _country_code(country)
     if code is None:
         return frozenset()
     if code == "US":
-        return us_state_zones(region) or _zones_by_country()[code]
-    for attribute, value in (("city", locality), ("region", region)):
-        if value and (wanted := _tokens(value)):
-            local = frozenset(
-                a.zone
-                for a in _airports().values()
-                if a.country == code and getattr(a, attribute) == wanted
-            )
-            if local:
-                return local
+        return us_state_zones(region, locality) or _zones_by_country()[code]
+    if locality and (cities := _city_index(code).get(words(locality))):
+        return frozenset(city.zone for city in cities)
+    if region and (wanted := _tokens(region)):
+        local = frozenset(
+            a.zone
+            for a in _airports().values()
+            if a.country == code and a.region == wanted
+        )
+        if local:
+            return local
     return _zones_by_country()[code]
 
 
@@ -288,38 +356,53 @@ _UK_POSTCODE = re.compile(r"\b(?!GX)[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$")
 
 
 # The US states that keep a single time throughout. The others are split
-# between two zones or, in Arizona, between observing DST and not.
+# between two zones or, in Arizona, between observing DST and not, and
+# the smaller part is often too thinly populated to show up in a list of
+# towns, so this can't be worked out from one.
 _US_STATE_ZONES = {
-    state.strip(): zone
+    state: zone
     for zone, states in {
-        "America/New_York": (
-            "CT, Connecticut, DC, District of Columbia, DE, Delaware, GA, Georgia,"
-            "MA, Massachusetts, MD, Maryland, ME, Maine, NC, North Carolina,"
-            "NH, New Hampshire, NJ, New Jersey, NY, New York, OH, Ohio,"
-            "PA, Pennsylvania, RI, Rhode Island, SC, South Carolina, VA, Virginia,"
-            "VT, Vermont, WV, West Virginia"
-        ),
-        "America/Chicago": (
-            "AL, Alabama, AR, Arkansas, IA, Iowa, IL, Illinois, LA, Louisiana,"
-            "MN, Minnesota, MO, Missouri, MS, Mississippi, OK, Oklahoma, WI, Wisconsin"
-        ),
-        "America/Denver": (
-            "CO, Colorado, MT, Montana, NM, New Mexico, UT, Utah, WY, Wyoming"
-        ),
-        "America/Los_Angeles": "CA, California, WA, Washington",
-        "Pacific/Honolulu": "HI, Hawaii",
+        "America/New_York": "CT DC DE GA MA MD ME NC NH NJ NY OH PA RI SC VA VT WV",
+        "America/Chicago": "AL AR IA IL LA MN MO MS OK WI",
+        "America/Denver": "CO MT NM UT WY",
+        "America/Los_Angeles": "CA WA",
+        "Pacific/Honolulu": "HI",
     }.items()
-    for state in states.upper().split(",")
+    for state in states.split()
 }
 
 
-def us_state_zones(state: str | None) -> frozenset[str]:
+@cache
+def _us_state_codes() -> dict[str, str]:
+    import geonamescache
+
+    states = geonamescache.GeonamesCache().get_us_states()
+    return {row["name"].casefold(): code for code, row in states.items()}
+
+
+def _us_state_code(state: str | None) -> str | None:
+    """The postal abbreviation of a US state given by it or by its name."""
+    state = (state or "").strip()
+    if len(state) == 2:
+        return state.upper()
+    return _us_state_codes().get(state.casefold())
+
+
+def us_state_zones(state: str | None, town: str | None = None) -> frozenset[str]:
     """The zone of a US state, given as its name or postal abbreviation.
 
-    A state that is split between zones has none.
+    A state that is split between zones has none, unless `town` is a
+    town in it that is known.
     """
-    # TODO(jelmer): place the split states by city or ZIP code.
-    zone = _US_STATE_ZONES.get((state or "").strip().upper())
+    code = _us_state_code(state)
+    local = frozenset(
+        city.zone
+        for city in _city_index("US").get(words(town or ""), ())
+        if city.region == code
+    )
+    if local:
+        return local
+    zone = _US_STATE_ZONES.get(code or "")
     return frozenset({zone} if zone else ())
 
 
@@ -366,13 +449,17 @@ def address_zones(address: str | Mapping[str, Any] | None) -> frozenset[str]:
     code = None if parts[-1].upper() in _AMBIGUOUS_CODES else _country_code(parts[-1])
     if code is not None:
         zones = _zones_by_country()[code]
-        for part in parts[:-1]:
+        for at, part in enumerate(parts[:-1]):
             if code == "US":
                 state = _US_STATE_PART.fullmatch(part)
-                local = us_state_zones(state.group("state") if state else None)
+                local = country_zones(
+                    code,
+                    parts[at - 1] if at else None,
+                    state.group("state") if state else None,
+                )
             else:
                 local = country_zones(code, part)
-            if local and local != zones:
+            if local != zones:
                 return local
         return zones
     if _UK_POSTCODE.search(address.strip().upper()):

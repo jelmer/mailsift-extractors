@@ -15,7 +15,9 @@ from timezones import (
     address_zones,
     airport_zones,
     country_zones,
+    european_countries,
     localize,
+    town_zones,
     us_state_zones,
 )
 
@@ -178,9 +180,14 @@ def test_us_addresses_go_by_state():
     assert address_zones(
         {"addressRegion": "NY", "addressCountry": "US", "addressLocality": "Paris"}
     ) == {"America/New_York"}
-    assert address_zones("1 Example Road, Pensacola, FL 32501, USA") == country_zones(
+    # Florida keeps two times; the town says which.
+    assert address_zones("1 Example Road, Pensacola, FL 32501, USA") == {
+        "America/Chicago"
+    }
+    assert address_zones("1 Example Road, Alphaville, FL 32501, USA") == country_zones(
         "US"
     )
+    assert us_state_zones("FL", "Miami") == {"America/New_York"}
 
 
 def test_country_zones_narrowed_by_region():
@@ -193,3 +200,27 @@ def test_abbreviation_offset():
     assert abbreviation_offset("cest") == timezone(timedelta(hours=2))
     assert abbreviation_offset("EST") is None
     assert abbreviation_offset(None) is None
+
+
+def test_town_zones():
+    europe = european_countries()
+    assert town_zones("Harwich", europe) == {"Europe/London"}
+    assert town_zones("Den Haag", europe) == {"Europe/Amsterdam"}
+    assert town_zones("KÖLN", europe) == {"Europe/Berlin"}
+    assert town_zones("Saint-Malo", europe) == town_zones("St Malo", europe)
+    # A name means little without knowing roughly where to look.
+    assert town_zones("Paris", ["US"]) == {"America/Chicago"}
+    assert town_zones("Alphaville", europe) == frozenset()
+    assert town_zones("", europe) == frozenset()
+
+
+def test_town_zones_wants_the_whole_name():
+    # Hook is a town in Hampshire.
+    assert town_zones("Hook of Holland", european_countries()) == frozenset()
+
+
+def test_town_shared_between_zones_returns_them_all():
+    assert town_zones("Brest", european_countries()) == {
+        "Europe/Paris",
+        "Europe/Minsk",
+    }

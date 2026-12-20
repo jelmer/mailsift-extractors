@@ -75,10 +75,12 @@ def test_split_state_stays_floating():
     spec = importlib.util.spec_from_file_location("usps", path)
     usps = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(usps)
-    text = (
-        "Your item was delivered at 1:02 pm on November 3, 2026 in PENSACOLA, FL 32501."
-    )
+    text = "Your item was delivered at 1:02 pm on November 3, 2026 in ALPHAVILLE, FL 32501."
     assert usps.delivery_zones(text) == frozenset()
+    # A town that is known settles which part of the state it is.
+    assert usps.delivery_zones(
+        "Your item was delivered at 1:02 pm on November 3, 2026 in PENSACOLA, FL 32501."
+    ) == {"America/Chicago"}
     assert usps.parse_delivered_at(text, frozenset()) == "2026-11-03T13:02:00"
     # A sorting facility is not where the parcel is going.
     assert (
