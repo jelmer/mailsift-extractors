@@ -37,6 +37,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message
+from stations import station_zones
+from timezones import localize
 
 # `Reference number  ABC12X / HP0000000000` - the first token is the
 # PNR the user sees; the second is SNCF's internal order id. Two
@@ -237,7 +239,7 @@ def main() -> int:
                     "@type": "TrainStation",
                     "name": arr_station,
                 },
-                "departureTime": dep.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(dep, station_zones(dep_station)).isoformat(),
             }
             if direction in numbers:
                 trip["trainNumber"] = numbers[direction]

@@ -187,6 +187,12 @@ localize(departure, airport_zones(name="Springfield")).isoformat()
 # '2024-07-16T08:45:00'
 ```
 
+Railway stations are looked up by name with `station_zones()` from
+`_lib/stations.py`. It reads Trainline's
+[stations dataset](https://github.com/trainline-eu/stations), which is
+a git submodule in `_lib/trainline-stations`; update the submodule to
+pick up new stations.
+
 Do date arithmetic (an arrival after midnight, the year a boarding
 pass leaves off) on the naive values and localize last, and keep slugs
 and identifiers derived from the naive time so they stay stable. Dates

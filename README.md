@@ -25,6 +25,12 @@ tests/
   corpus/               saved .eml fixtures
 ```
 
+The train extractors need Trainline's
+[stations dataset](https://github.com/trainline-eu/stations), which is
+a git submodule in `extractors/_lib/trainline-stations`. Clone with
+`--recurse-submodules`, or run `git submodule update --init` in an
+existing checkout.
+
 ## Running the tests
 
 ```sh

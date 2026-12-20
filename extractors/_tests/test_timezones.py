@@ -17,6 +17,7 @@ from timezones import (
     country_zones,
     localize,
     us_state_zones,
+    words,
 )
 
 
@@ -57,6 +58,12 @@ def test_localize_leaves_the_repeated_hour_floating():
 def test_localize_rejects_a_time_that_has_a_zone():
     with pytest.raises(ValueError):
         localize(datetime(2024, 7, 16, 8, 45, tzinfo=UTC), "Europe/London")
+
+
+def test_words_ignore_case_accents_and_punctuation():
+    assert words("Tromsø") == words("TROMSO") == ("tromso",)
+    assert words("London St Pancras Int'l") == ("london", "st", "pancras", "intl")
+    assert words("Köln Messe/Deutz") == ("koln", "messe", "deutz")
 
 
 def test_airport_by_code():
