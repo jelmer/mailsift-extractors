@@ -1,0 +1,4 @@
+[submodule "extractors/_lib/trainline-stations"]
+	path = extractors/_lib/trainline-stations
+	url = https://github.com/trainline-eu/stations.git
+	shallow = true

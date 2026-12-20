@@ -188,12 +188,10 @@ localize(departure, airport_zones(name="Springfield")).isoformat()
 ```
 
 Railway stations are looked up by name with `station_zones()` from
-`_lib/stations.py`. Its table of European stations,
-`_lib/station-timezones.tsv`, is generated from Trainline's
-[stations dataset](https://github.com/trainline-eu/stations) by
-`update-stations.py` in the top of the tree; rerun that to pick up new
-stations. The table is under the Open Database License, like the
-dataset it comes from.
+`_lib/stations.py`. It reads Trainline's
+[stations dataset](https://github.com/trainline-eu/stations), which is
+a git submodule in `_lib/trainline-stations`; update the submodule to
+pick up new stations.
 
 Do date arithmetic (an arrival after midnight, the year a boarding
 pass leaves off) on the naive values and localize last, and keep slugs
