@@ -35,6 +35,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
 REFERENCE_RE = re.compile(r"^Booking reference:\s*([A-Z0-9]{6})?$", re.IGNORECASE)
 REFERENCE_VALUE_RE = re.compile(r"^[A-Z0-9]{6}$")
@@ -139,7 +141,7 @@ def main() -> int:
             journey.destination,
             journey.departs,
         ):
-            # TODO: support bookings whose passengers travel on different
+            # TODO(jelmer): support bookings whose passengers travel on different
             # trains, or journeys with a change; neither has been seen.
             raise ValueError(f"booking {reference} has two {direction} journeys")
         seen.tickets.append(ticket)
@@ -150,8 +152,12 @@ def main() -> int:
             "provider": {"@type": "Organization", "name": "Eurostar"},
             "departureStation": {"@type": "TrainStation", "name": journey.origin},
             "arrivalStation": {"@type": "TrainStation", "name": journey.destination},
-            "departureTime": journey.departs.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": journey.arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                journey.departs, station_zones(journey.origin)
+            ).isoformat(),
+            "arrivalTime": localize(
+                journey.arrives, station_zones(journey.destination)
+            ).isoformat(),
         }
         if journey.train:
             trip["trainNumber"] = journey.train

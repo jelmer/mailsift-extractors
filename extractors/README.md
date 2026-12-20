@@ -148,6 +148,22 @@ calendar events. If you want the bill due date on the calendar, emit
 both a `.bill.json` *and* a `.event.ics` from the same extractor -
 explicit beats clever.
 
+### Timestamps
+
+Mail gives times as wall-clock times somewhere. An artifact should say
+where, by carrying the UTC offset (`2024-07-16T08:45:00+02:00`); a time
+without one (`2024-07-16T08:45:00`) is filed as floating and shows up
+at that wall-clock time wherever the calendar is read.
+
+`localize()` in `_lib/timezones.py` attaches the offset, given the
+zones the time could be in, and leaves the time floating when they
+don't agree on one. For a train that is the zone of the departure or
+arrival station: `station_zones()` in `_lib/stations.py` looks a
+station up by name in Trainline's
+[stations dataset](https://github.com/trainline-eu/stations), which is
+a git submodule in `_lib/trainline-stations`. Update the submodule to
+pick up new stations.
+
 ### Outgoing parcels
 
 A `.parcel.json` describes a parcel coming to you unless it carries

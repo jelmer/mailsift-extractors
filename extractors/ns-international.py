@@ -69,6 +69,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
 SUBJECT_REF_RE = re.compile(r"booking reference:\s*([A-Z0-9]{5,12})", re.IGNORECASE)
 # Dutch subjects: `boekingscode: XXXXXXX`.
@@ -653,8 +655,12 @@ def main() -> int:
                     "@type": "TrainStation",
                     "name": segment.destination,
                 },
-                "departureTime": segment.departs.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": segment.arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    segment.departs, station_zones(segment.origin)
+                ).isoformat(),
+                "arrivalTime": localize(
+                    segment.arrives, station_zones(segment.destination)
+                ).isoformat(),
             }
             if segment.train_number:
                 trip["trainNumber"] = segment.train_number
