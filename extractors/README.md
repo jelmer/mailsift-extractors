@@ -161,8 +161,8 @@ soon as you look at it from another timezone.
 So an extractor that emits a time is expected to work out the offset:
 
 - from the place the mail states. `_lib/timezones.py` has lookups for
-  airports (by IATA code or name), countries and postal addresses, and
-  `localize()` to apply the result. A flight departs in the departure
+  airports (by IATA code or name), towns, countries and postal
+  addresses, and `localize()` to apply the result. A flight departs in the departure
   airport's zone and arrives in the arrival airport's;
 - from the vendor, when it only operates in one zone (a national
   parcel carrier, a domestic train operator);
@@ -198,7 +198,10 @@ pass leaves off) on the naive values and localize last, and keep slugs
 and identifiers derived from the naive time so they stay stable. Dates
 without a time need no zone.
 
-The airport lookup needs the `airportsdata` package.
+The lookups take their data from the `airportsdata` and
+`geonamescache` packages and from the system's tzdata, rather than
+from tables kept here. Prefer extending them over listing places in an
+extractor.
 
 ### Outgoing parcels
 

@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
-from timezones import airport_zones, localize
+from timezones import localize, town_zones
 
 BOOKING_REF_RE = re.compile(r"BOOKING REFERENCE\s+(\d{4,})")
 SUBJECT_REF_RE = re.compile(r"(\d{5,})\s*$")
@@ -104,11 +104,9 @@ def venue_zones(venue: str) -> frozenset[str]:
 
     seetickets.com is the British site but sells some events abroad, and
     the mail names no country. So the town has to be one known to be in
-    the UK, which here means one with an airport.
+    the UK.
     """
-    # TODO(jelmer): place venues in British towns without an airport.
-    town = venue.rpartition(",")[2]
-    return airport_zones(name=town, hint="GB")
+    return town_zones(venue.rpartition(",")[2], ["GB"])
 
 
 def artist_and_venue(subject: str | None) -> tuple[str | None, str | None]:

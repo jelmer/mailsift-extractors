@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import european_countries, localize, town_zones
 
 BOOKING_RE = re.compile(r"BOOKING NUMBER:\s*(\d+)", re.IGNORECASE)
 PASSENGERS_RE = re.compile(r"NO\. OF PASSENGERS:\s*(\d+)", re.IGNORECASE)
@@ -129,7 +130,9 @@ def main() -> int:
                     "@type": "BoatTerminal",
                     "name": leg["destination"],
                 },
-                "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    leg["departs"], town_zones(leg["origin"], european_countries())
+                ).isoformat(),
             },
         }
         if passengers:

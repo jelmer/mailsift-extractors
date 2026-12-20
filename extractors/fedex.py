@@ -32,7 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
-from timezones import country_zones, localize, us_state_zones
+from timezones import country_zones, localize
 
 TRACKING_RE = re.compile(r"Tracking\s+ID\s+(\d{12,15})", re.IGNORECASE)
 SUBJECT_TRACKING_RE = re.compile(r"\b(\d{12,15})\b")
@@ -47,7 +47,7 @@ SCHEDULED_DATE_RE = re.compile(
 )
 # "To LONDON, LO, GB": city, state or province, country.
 DESTINATION_RE = re.compile(
-    r"\bTo\s+[^,\n]+,\s*(?P<state>[A-Z]{2}),\s*(?P<country>[A-Z]{2})\b"
+    r"\bTo\s+(?P<town>[^,\n]+),\s*(?P<state>[A-Z]{2}),\s*(?P<country>[A-Z]{2})\b"
 )
 DELIVERED_RE = re.compile(
     r"Delivery\s+Date\s+[A-Z][a-z]+,?\s+(\d{1,2}/\d{1,2}/\d{4})\s+"
@@ -135,12 +135,12 @@ def main() -> int:
     # Times are local to the destination.
     zones: frozenset[str] = frozenset()
     destination = DESTINATION_RE.search(text)
-    if destination and destination.group("country") == "US":
-        zones = us_state_zones(destination.group("state"))
-    elif destination:
-        # TODO(jelmer): use the city and province to settle on a zone in
-        # other countries that have several.
-        zones = country_zones(destination.group("country"))
+    if destination:
+        zones = country_zones(
+            destination.group("country"),
+            destination.group("town"),
+            destination.group("state"),
+        )
 
     if status == "OutForDelivery":
         win = WINDOW_RE.search(text)

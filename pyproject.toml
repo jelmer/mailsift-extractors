@@ -4,8 +4,8 @@ version = "0.0.1"
 description = "Per-vendor email extractor scripts for mailsift."
 requires-python = ">=3.11"
 # deutsche-bahn reads the ticket PDF; layout extraction needs pypdf 3.17.
-# airportsdata maps airports to their timezones.
-dependencies = ["airportsdata", "pypdf>=3.17"]
+# airportsdata and geonamescache map airports and towns to their timezones.
+dependencies = ["airportsdata", "geonamescache", "pypdf>=3.17"]
 license = { text = "GPL-3.0-or-later" }
 
 [tool.pytest.ini_options]
@@ -16,3 +16,8 @@ testpaths = ["extractors/_tests"]
 # naive and attach an offset afterwards, once they have worked out where
 # the time applies (see `_lib/timezones.py`).
 ignore = ["DTZ001", "DTZ007"]
+
+[[tool.mypy.overrides]]
+# Ships no type information.
+module = "geonamescache"
+ignore_missing_imports = true

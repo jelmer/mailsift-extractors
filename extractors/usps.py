@@ -57,7 +57,7 @@ EXPECTED_RE = re.compile(
 # destination.
 PLACE_RE = re.compile(
     r"\b(?i:delivered|out for delivery)\b.*?"
-    r"\bin\s+[^,\n]+,\s+(?P<state>[A-Z]{2})\s+\d{5}\b"
+    r"\bin\s+(?P<town>[^,\n]+),\s+(?P<state>[A-Z]{2})\s+\d{5}\b"
 )
 SHIPPER_RE = re.compile(
     r"Package Shipped from:\s*(?P<shipper>[^\n]+?)\s*(?:$|\n)", re.MULTILINE
@@ -83,7 +83,9 @@ def status_from_subject(subject: str) -> str | None:
 def delivery_zones(text: str) -> frozenset[str]:
     """The zone of the delivery address, if the mail lets us tell."""
     m = PLACE_RE.search(text)
-    return us_state_zones(m.group("state") if m else None)
+    if m is None:
+        return frozenset()
+    return us_state_zones(m.group("state"), m.group("town"))
 
 
 def parse_delivered_at(text: str, zones: frozenset[str]) -> str | None:

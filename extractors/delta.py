@@ -60,7 +60,7 @@ def airport_zone(place: str | None) -> frozenset[str]:
     if place is None:
         return frozenset()
     city, _, state = place.partition(",")
-    return us_state_zones(state) or airport_zones(name=city)
+    return us_state_zones(state, city) or airport_zones(name=city)
 
 
 def parse_leg(window: str, day: str, month: str, year: int) -> dict | None:

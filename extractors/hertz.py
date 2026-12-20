@@ -52,8 +52,8 @@ WHEN_RE = re.compile(
 )
 TOTAL_RE = re.compile(r"^([\d,]+\.\d{2})\s+([A-Z]{3})$")
 AIRPORT_RE = re.compile(r"\b(?:airport|arpt|apt)\b", re.IGNORECASE)
-# The state in "Example City, EX 0-0000".
-US_STATE_RE = re.compile(r",\s*([A-Z]{2})\s+[0-9]")
+# "Example City, EX 0-0000"
+US_PLACE_RE = re.compile(r"(?P<town>[^,]+),\s*(?P<state>[A-Z]{2})\s+[0-9].*")
 
 MONTHS = {
     m: i
@@ -106,10 +106,10 @@ def branch_zones(lines: list[str], branch: str | None) -> frozenset[str]:
     """
     for i, line in enumerate(lines[:-2]):
         if is_label(line, "Address"):
-            state = US_STATE_RE.search(lines[i + 2])
-            zones = address_zones(lines[i + 2]) or us_state_zones(
-                state.group(1) if state else None
-            )
+            zones = address_zones(lines[i + 2])
+            us = US_PLACE_RE.fullmatch(lines[i + 2])
+            if not zones and us:
+                zones = us_state_zones(us.group("state"), us.group("town"))
             if zones:
                 return zones
             break
