@@ -52,7 +52,7 @@ def test_html_body_also_emits_reservation(run_extractor):
     assert for_["@type"] == "TrainTrip"
     assert for_["departureStation"]["name"] == "Bordeaux-Saint-Jean"
     assert for_["arrivalStation"]["name"] == "Paris Montparnasse 1 Et 2"
-    assert for_["departureTime"] == "2026-08-16T06:58:00"
+    assert for_["departureTime"] == "2026-08-16T06:58:00+02:00"
     assert for_["trainNumber"] == "8534"
     assert for_["provider"]["name"] == "SNCF"
 
