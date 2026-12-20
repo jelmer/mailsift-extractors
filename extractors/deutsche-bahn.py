@@ -52,6 +52,8 @@ from pypdf import PdfReader
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message
+from stations import station_zones
+from timezones import localize
 
 ORDER_RE = re.compile(
     r"\((?:Auftrag|Order|bestelling|order):?\s*([A-Z0-9]+)\)", re.IGNORECASE
@@ -253,8 +255,12 @@ def main() -> int:
             "trainNumber": train,
             "departureStation": {"@type": "TrainStation", "name": leg.origin},
             "arrivalStation": {"@type": "TrainStation", "name": leg.destination},
-            "departureTime": leg.departs.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": leg.arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                leg.departs, station_zones(leg.origin)
+            ).isoformat(),
+            "arrivalTime": localize(
+                leg.arrives, station_zones(leg.destination)
+            ).isoformat(),
         }
         if leg.departure_platform:
             trip["departurePlatform"] = leg.departure_platform

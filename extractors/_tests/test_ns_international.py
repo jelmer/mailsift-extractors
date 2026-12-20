@@ -24,8 +24,8 @@ def test_summary_only_confirmation_emits_a_single_leg(run_extractor):
             "@type": "TrainStation",
             "name": "Utrecht Centraal",
         },
-        "departureTime": "2026-02-02T18:27:00",
-        "arrivalTime": "2026-02-02T21:14:00",
+        "departureTime": "2026-02-02T18:27:00+01:00",
+        "arrivalTime": "2026-02-02T21:14:00+01:00",
         "trainName": "Standard Class",
     }
     assert res["totalPrice"] == {
