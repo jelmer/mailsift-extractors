@@ -28,7 +28,7 @@ tests/
 ## Running the tests
 
 ```sh
-pip install pytest
+pip install pytest pypdf airportsdata
 pytest extractors/_tests
 ```
 

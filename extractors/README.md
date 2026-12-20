@@ -148,6 +148,52 @@ calendar events. If you want the bill due date on the calendar, emit
 both a `.bill.json` *and* a `.event.ics` from the same extractor -
 explicit beats clever.
 
+### Timestamps
+
+Mail gives times as wall-clock times somewhere: at the departure
+airport, at the hotel, at your front door. An artifact should say
+where, by carrying the UTC offset (`2024-07-16T08:45:00+02:00`). The
+pipeline turns such a time into the right instant; a time without an
+offset (`2024-07-16T08:45:00`) is filed as floating and shows up at
+that wall-clock time wherever the calendar is read, which is wrong as
+soon as you look at it from another timezone.
+
+So an extractor that emits a time is expected to work out the offset:
+
+- from the place the mail states. `_lib/timezones.py` has lookups for
+  airports (by IATA code or name), countries and postal addresses, and
+  `localize()` to apply the result. A flight departs in the departure
+  airport's zone and arrives in the arrival airport's;
+- from the vendor, when it only operates in one zone (a national
+  parcel carrier, a domestic train operator);
+- from the mail itself, when it prints an offset or zone next to the
+  time.
+
+When none of those settles it, emit the time without an offset. Don't
+guess: a floating time is right for whoever is in the same place as
+the event, while a wrong offset is wrong for everybody. The lookups
+return every zone a place could be in and `localize()` only attaches
+an offset when they agree, so an ambiguous name ("Springfield") comes
+out floating without the extractor having to notice.
+
+```python
+from datetime import datetime
+from timezones import airport_zones, localize
+
+departure = datetime(2024, 7, 16, 8, 45)
+localize(departure, airport_zones("AMS")).isoformat()
+# '2024-07-16T08:45:00+02:00'
+localize(departure, airport_zones(name="Springfield")).isoformat()
+# '2024-07-16T08:45:00'
+```
+
+Do date arithmetic (an arrival after midnight, the year a boarding
+pass leaves off) on the naive values and localize last, and keep slugs
+and identifiers derived from the naive time so they stay stable. Dates
+without a time need no zone.
+
+The airport lookup needs the `airportsdata` package.
+
 ### Outgoing parcels
 
 A `.parcel.json` describes a parcel coming to you unless it carries
