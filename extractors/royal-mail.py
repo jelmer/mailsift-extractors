@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 TRACKING_RE = re.compile(r"\b([A-Z]{2}\d{9,11}[A-Z]{2})\b")
 DATE_RE = re.compile(
@@ -203,14 +204,14 @@ def main() -> int:
                 month = MONTHS[month_name]
                 sh, sm = parse_clock(window_m.group(1))
                 eh, em = parse_clock(window_m.group(2))
-                window_start = datetime(year, month, day, sh, sm)
-                window_end = datetime(year, month, day, eh, em)
-                parcel["expectedArrivalFrom"] = window_start.strftime(
-                    "%Y-%m-%dT%H:%M:%S"
+                window_start = localize(
+                    datetime(year, month, day, sh, sm), "Europe/London"
                 )
-                parcel["expectedArrivalUntil"] = window_end.strftime(
-                    "%Y-%m-%dT%H:%M:%S"
+                window_end = localize(
+                    datetime(year, month, day, eh, em), "Europe/London"
                 )
+                parcel["expectedArrivalFrom"] = window_start.isoformat()
+                parcel["expectedArrivalUntil"] = window_end.isoformat()
 
     Path(f"royalmail-{tracking}.parcel.json").write_text(
         json.dumps(parcel, ensure_ascii=False), encoding="utf-8"

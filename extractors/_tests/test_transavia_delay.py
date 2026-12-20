@@ -29,5 +29,5 @@ def test_delay_emits_reservation(run_extractor):
             "name": "Schiphol",
             "address": "Amsterdam",
         },
-        "departureTime": "2025-12-30T14:25:00",
+        "departureTime": "2025-12-30T14:25:00+02:00",
     }

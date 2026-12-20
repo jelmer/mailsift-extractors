@@ -29,8 +29,8 @@ def test_two_segment_booking_emits_two_reservations(run_extractor):
     leg1 = out["klm-P00000-KL1000.reservation.json"]
     assert leg1["reservationNumber"] == "P00000"
     assert leg1["reservationFor"]["flightNumber"] == "1000"
-    assert leg1["reservationFor"]["departureTime"] == "2019-02-19T06:30:00"
-    assert leg1["reservationFor"]["arrivalTime"] == "2019-02-19T09:00:00"
+    assert leg1["reservationFor"]["departureTime"] == "2019-02-19T06:30:00+00:00"
+    assert leg1["reservationFor"]["arrivalTime"] == "2019-02-19T09:00:00+01:00"
     assert leg1["reservationFor"]["departureAirport"] == {
         "@type": "Airport",
         "name": "Heathrow Airport",
@@ -50,8 +50,8 @@ def test_two_segment_booking_emits_two_reservations(run_extractor):
 
     leg2 = out["klm-P00000-KL0605.reservation.json"]
     assert leg2["reservationFor"]["flightNumber"] == "605"
-    assert leg2["reservationFor"]["departureTime"] == "2019-02-19T10:25:00"
-    assert leg2["reservationFor"]["arrivalTime"] == "2019-02-19T12:25:00"
+    assert leg2["reservationFor"]["departureTime"] == "2019-02-19T10:25:00+01:00"
+    assert leg2["reservationFor"]["arrivalTime"] == "2019-02-19T12:25:00-08:00"
     assert leg2["reservationFor"]["arrivalAirport"]["name"] == ("San Francisco Intl.")
     assert leg2["reservationFor"]["pending:cabinClass"] == "World Business Class"
 
@@ -79,8 +79,8 @@ EXPECTED_2014 = {
                 "name": "J Chavez International",
                 "address": "Lima",
             },
-            "departureTime": "2014-12-01T12:25:00",
-            "arrivalTime": "2014-12-01T19:15:00",
+            "departureTime": "2014-12-01T12:25:00+01:00",
+            "arrivalTime": "2014-12-01T19:15:00-05:00",
         },
     },
     "klm-L00000-KL0744.reservation.json": {
@@ -105,8 +105,8 @@ EXPECTED_2014 = {
                 "name": "Schiphol",
                 "address": "Amsterdam",
             },
-            "departureTime": "2014-12-15T21:15:00",
-            "arrivalTime": "2014-12-16T15:30:00",
+            "departureTime": "2014-12-15T21:15:00-05:00",
+            "arrivalTime": "2014-12-16T15:30:00+01:00",
         },
     },
 }

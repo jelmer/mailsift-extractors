@@ -18,8 +18,8 @@ def test_booking_confirmation(run_extractor):
         "@context": "https://schema.org",
         "@type": "LodgingReservation",
         "reservationNumber": "travelodge-12345678",
-        "checkinTime": "2024-10-11T15:00:00",
-        "checkoutTime": "2024-10-13T12:00:00",
+        "checkinTime": "2024-10-11T15:00:00+01:00",
+        "checkoutTime": "2024-10-13T12:00:00+01:00",
         "reservationFor": {
             "@type": "LodgingBusiness",
             "name": "Travelodge Springfield Central",
@@ -67,8 +67,8 @@ def test_modification_replaces_the_booking(run_extractor):
             "@context": "https://schema.org",
             "@type": "LodgingReservation",
             "reservationNumber": "travelodge-12345670",
-            "checkinTime": "2046-03-09T15:00:00",
-            "checkoutTime": "2046-03-11T12:00:00",
+            "checkinTime": "2046-03-09T15:00:00+00:00",
+            "checkoutTime": "2046-03-11T12:00:00+00:00",
             "reservationFor": {
                 "@type": "LodgingBusiness",
                 "name": "Travelodge Springfield Central",

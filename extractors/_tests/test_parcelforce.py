@@ -18,6 +18,6 @@ def test_out_for_delivery_window(run_extractor):
             "name": "Parcelforce",
         },
         "merchant": {"@type": "Organization", "name": "ACME PARTS LTD"},
-        "expectedArrivalFrom": "2023-03-31T09:25:00",
-        "expectedArrivalUntil": "2023-03-31T10:25:00",
+        "expectedArrivalFrom": "2023-03-31T09:25:00+01:00",
+        "expectedArrivalUntil": "2023-03-31T10:25:00+01:00",
     }

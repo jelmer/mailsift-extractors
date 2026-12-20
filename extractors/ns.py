@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 INVOICE_RE = re.compile(r"factuur\s+(\d{6,})", re.IGNORECASE)
 AMOUNT_RE = re.compile(r"(?:€|EUR)\s*([0-9]+[,.]\d{2})", re.IGNORECASE)
@@ -117,8 +118,10 @@ def main() -> int:
             "reservationFor": {
                 "@type": "Event",
                 "name": summary,
-                "startDate": debit_date.strftime("%Y-%m-%dT00:00:00"),
-                "endDate": debit_date.strftime("%Y-%m-%dT23:59:00"),
+                "startDate": localize(debit_date, "Europe/Amsterdam").isoformat(),
+                "endDate": localize(
+                    debit_date.replace(hour=23, minute=59), "Europe/Amsterdam"
+                ).isoformat(),
             },
         }
         Path(f"ns-debit-{invoice_no}.reservation.json").write_text(

@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message
+from timezones import airport_zones, localize
 
 BOOKING_RE = re.compile(r"Your booking:\s*([A-Z0-9]{5,8})")
 FLIGHT_RE = re.compile(
@@ -71,6 +72,17 @@ def airport_from_phrase(phrase: str) -> dict:
     return {"@type": "Airport", "name": phrase.strip()}
 
 
+def airport_zone(airport: dict) -> frozenset[str]:
+    """The zones of an airport from `airport_from_phrase`."""
+    name = airport["name"]
+    place = airport.get("address")
+    if place is None:
+        return airport_zones(name=name)
+    # What precedes the airport is its city ("Amsterdam") or its
+    # country ("Cyprus").
+    return airport_zones(name=f"{name} {place}") or airport_zones(name=name, hint=place)
+
+
 def main() -> int:
     mail = read_message()
     if not mail.html:
@@ -96,6 +108,9 @@ def main() -> int:
     except ValueError:
         return 0
 
+    origin = airport_from_phrase(origin_phrase)
+    new_dep = localize(new_dep, airport_zone(origin))
+
     # IATA code for the carrier is constant; flight_no already includes
     # it (e.g. "HV5314").
     iata = flight_no[:2]
@@ -115,9 +130,9 @@ def main() -> int:
                 "iataCode": iata,
                 "name": "Transavia",
             },
-            "departureAirport": airport_from_phrase(origin_phrase),
+            "departureAirport": origin,
             "arrivalAirport": airport_from_phrase(dest_phrase),
-            "departureTime": new_dep.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": new_dep.isoformat(),
         },
     }
     # Drop the modifiedTime key if we couldn't determine the date.

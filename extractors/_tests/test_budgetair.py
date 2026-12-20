@@ -43,14 +43,24 @@ def test_booking_verification_emits_one_reservation_per_flight(run_extractor):
             "1234",
             BERGEN,
             STAVANGER,
-            "2044-03-15T07:10:00",
-            "2044-03-15T08:15:00",
+            "2044-03-15T07:10:00+01:00",
+            "2044-03-15T08:15:00+01:00",
         ),
         "budgetair-AAAAAA-20440316-DY456.reservation.json": reservation(
-            "DY", "456", STAVANGER, TROMSO, "2044-03-16T11:30:00", "2044-03-16T13:10:00"
+            "DY",
+            "456",
+            STAVANGER,
+            TROMSO,
+            "2044-03-16T11:30:00+01:00",
+            "2044-03-16T13:10:00+01:00",
         ),
         "budgetair-AAAAAA-20440324-DY457.reservation.json": reservation(
-            "DY", "457", TROMSO, STAVANGER, "2044-03-24T06:45:00", "2044-03-24T08:20:00"
+            "DY",
+            "457",
+            TROMSO,
+            STAVANGER,
+            "2044-03-24T06:45:00+01:00",
+            "2044-03-24T08:20:00+01:00",
         ),
         # The second flight of the day has no date line of its own.
         "budgetair-AAAAAA-20440324-D81235.reservation.json": reservation(
@@ -58,7 +68,7 @@ def test_booking_verification_emits_one_reservation_per_flight(run_extractor):
             "1235",
             STAVANGER,
             BERGEN,
-            "2044-03-24T15:05:00",
-            "2044-03-24T16:10:00",
+            "2044-03-24T15:05:00+01:00",
+            "2044-03-24T16:10:00+01:00",
         ),
     }

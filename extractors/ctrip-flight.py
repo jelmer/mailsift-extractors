@@ -45,6 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 BOOKING_RE = re.compile(r"^Booking No\.\n(\d+)$", re.MULTILINE)
 SEGMENT_RE = re.compile(
@@ -124,6 +125,8 @@ def main() -> int:
         if arrives < departs:
             arrives += timedelta(days=1)
 
+        origin = airport(segment.group("dep_iata"), segment.group("dep_name"))
+        destination = airport(segment.group("arr_iata"), segment.group("arr_name"))
         airline = segment.group("airline")
         number = segment.group("number")
         reservation: dict = {
@@ -135,14 +138,15 @@ def main() -> int:
                 "@type": "Flight",
                 "flightNumber": number,
                 "airline": {"@type": "Airline", "iataCode": airline},
-                "departureAirport": airport(
-                    segment.group("dep_iata"), segment.group("dep_name")
-                ),
-                "arrivalAirport": airport(
-                    segment.group("arr_iata"), segment.group("arr_name")
-                ),
-                "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureAirport": origin,
+                "arrivalAirport": destination,
+                "departureTime": localize(
+                    departs, airport_zones(origin["iataCode"], name=origin["name"])
+                ).isoformat(),
+                "arrivalTime": localize(
+                    arrives,
+                    airport_zones(destination["iataCode"], name=destination["name"]),
+                ).isoformat(),
             },
         }
         if names:

@@ -62,16 +62,16 @@ def test_eticket_emits_one_reservation_per_segment(run_extractor):
                 "@type": "Airport",
                 "name": "Amsterdam",
             },
-            "departureTime": "2024-06-08T16:15:00",
-            "arrivalTime": "2024-06-08T18:35:00",
+            "departureTime": "2024-06-08T16:15:00+01:00",
+            "arrivalTime": "2024-06-08T18:35:00+02:00",
             "pending:cabinClass": "Euro Traveller",
         },
     }
 
     inbound = out["ba-BBBBBB-BA0443.reservation.json"]
     assert inbound["reservationFor"]["flightNumber"] == "443"
-    assert inbound["reservationFor"]["departureTime"] == "2024-06-16T21:10:00"
-    assert inbound["reservationFor"]["arrivalTime"] == "2024-06-16T21:25:00"
+    assert inbound["reservationFor"]["departureTime"] == "2024-06-16T21:10:00+02:00"
+    assert inbound["reservationFor"]["arrivalTime"] == "2024-06-16T21:25:00+01:00"
     assert inbound["reservationFor"]["arrivalAirport"] == {
         "@type": "Airport",
         "name": "Heathrow",
@@ -104,8 +104,8 @@ def test_legacy_eticket_format_still_extracts(run_extractor):
         "alternateName": "Terminal N",
     }
     assert for_["arrivalAirport"] == {"@type": "Airport", "name": "Amsterdam"}
-    assert for_["departureTime"] == "2013-05-16T16:00:00"
-    assert for_["arrivalTime"] == "2013-05-16T18:10:00"
+    assert for_["departureTime"] == "2013-05-16T16:00:00+01:00"
+    assert for_["arrivalTime"] == "2013-05-16T18:10:00+02:00"
 
     inbound = out["ba-LEGACY-BA2759.reservation.json"]
     assert inbound["reservationFor"]["flightNumber"] == "2759"
@@ -140,8 +140,8 @@ def test_columnar_eticket_format_extracts(run_extractor):
         "@type": "Airport",
         "name": "Amsterdam",
     }
-    assert for_["departureTime"] == "2016-06-23T20:05:00"
-    assert for_["arrivalTime"] == "2016-06-23T22:20:00"
+    assert for_["departureTime"] == "2016-06-23T20:05:00+01:00"
+    assert for_["arrivalTime"] == "2016-06-23T22:20:00+02:00"
 
 
 def test_manifest_accepts_2015_subject():
@@ -176,7 +176,7 @@ def test_unsigned_2015_mail_extracts(run_extractor):
                     "alternateName": "Terminal 5",
                 },
                 "arrivalAirport": {"@type": "Airport", "name": "Athens"},
-                "departureTime": "2015-11-29T11:55:00",
+                "departureTime": "2015-11-29T11:55:00+00:00",
                 "arrivalTime": "2015-11-29T17:35:00",
                 "pending:cabinClass": "Euro Traveller",
             },
@@ -198,7 +198,7 @@ def test_unsigned_2015_mail_extracts(run_extractor):
                     "alternateName": "Terminal 5",
                 },
                 "departureTime": "2015-12-06T18:35:00",
-                "arrivalTime": "2015-12-06T20:25:00",
+                "arrivalTime": "2015-12-06T20:25:00+00:00",
                 "pending:cabinClass": "Euro Traveller",
             },
         },
@@ -235,8 +235,8 @@ def test_eticket_keeps_legs_operated_by_others(run_extractor):
                     "name": "Madrid",
                     "alternateName": "Terminal 4",
                 },
-                "departureTime": "2041-05-11T19:55:00",
-                "arrivalTime": "2041-05-11T23:20:00",
+                "departureTime": "2041-05-11T19:55:00+01:00",
+                "arrivalTime": "2041-05-11T23:20:00+02:00",
                 "pending:cabinClass": "Economy",
             },
         },
@@ -260,8 +260,8 @@ def test_eticket_keeps_legs_operated_by_others(run_extractor):
                     "address": "London",
                     "alternateName": "Terminal S",
                 },
-                "departureTime": "2041-05-18T10:50:00",
-                "arrivalTime": "2041-05-18T12:10:00",
+                "departureTime": "2041-05-18T10:50:00+02:00",
+                "arrivalTime": "2041-05-18T12:10:00+01:00",
                 "pending:cabinClass": "Euro Traveller",
             },
         },
@@ -337,7 +337,7 @@ def test_time_change_emits_the_new_times(run_extractor):
     out = run_extractor("british-airways", "british-airways-time-change.eml")
     assert out == {
         "ba-TIMECH-BA0252.reservation.json": time_change_leg(
-            "252", "2041-03-19T19:30:00", "2041-03-20T11:00:00"
+            "252", "2041-03-19T19:30:00", "2041-03-20T11:00:00+00:00"
         ),
     }
 
@@ -349,11 +349,13 @@ def test_time_change_to_another_flight_cancels_the_old_one(tmp_path):
     proc = run_on(tmp_path, eml)
     assert proc.returncode == 0, proc.stderr.decode()
     out = {child.name: json.loads(child.read_text()) for child in tmp_path.iterdir()}
-    cancelled = time_change_leg("252", "2041-03-19T20:00:00", "2041-03-20T12:05:00")
+    cancelled = time_change_leg(
+        "252", "2041-03-19T20:00:00", "2041-03-20T12:05:00+00:00"
+    )
     cancelled["reservationStatus"] = "ReservationCancelled"
     assert out == {
         "ba-TIMECH-BA0252.reservation.json": cancelled,
         "ba-TIMECH-BA0254.reservation.json": time_change_leg(
-            "254", "2041-03-19T19:30:00", "2041-03-20T11:00:00"
+            "254", "2041-03-19T19:30:00", "2041-03-20T11:00:00+00:00"
         ),
     }

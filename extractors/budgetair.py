@@ -33,6 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 DATE_RE = re.compile(
     r"^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d{1,2} [A-Z][a-z]+ \d{4}$"
@@ -47,6 +48,11 @@ PASSENGER_RE = re.compile(r"^Passenger \d+$")
 def at(day: datetime, time: str) -> datetime:
     hour, minute = time.split(":")
     return day.replace(hour=int(hour), minute=int(minute))
+
+
+def airport_zone(place: str) -> frozenset[str]:
+    """`place` is `City (Airport)`; fall back on the city alone."""
+    return airport_zones(name=place) or airport_zones(name=place.partition("(")[0])
 
 
 def parse_flight(day: datetime, lines: list[str]) -> dict:
@@ -65,8 +71,8 @@ def parse_flight(day: datetime, lines: list[str]) -> dict:
     return {
         "departureAirport": {"@type": "Airport", "name": origin},
         "arrivalAirport": {"@type": "Airport", "name": destination},
-        "departureTime": departure.strftime("%Y-%m-%dT%H:%M:%S"),
-        "arrivalTime": arrival.strftime("%Y-%m-%dT%H:%M:%S"),
+        "departureTime": localize(departure, airport_zone(origin)).isoformat(),
+        "arrivalTime": localize(arrival, airport_zone(destination)).isoformat(),
     }
 
 

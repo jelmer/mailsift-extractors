@@ -55,6 +55,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, read_message, strip_html
+from timezones import airport_zones, localize
 
 HTML_SUBJECT_RE = re.compile(
     r"^(?:Confirmation|Acknowledgment for schedule changes) for reservation ",
@@ -111,8 +112,14 @@ def _airline(code: str) -> dict:
     return out
 
 
-def _fmt(dt: datetime) -> str:
-    return dt.strftime("%Y-%m-%dT%H:%M:%S")
+def _html_airport_zone(airport: dict) -> frozenset[str]:
+    address = airport["address"]
+    city = address["addressLocality"]
+    # The airport's name alone may be another place's ("Central"), so
+    # it has to match together with the city.
+    return airport_zones(name=f"{airport['name']} {city}") or airport_zones(
+        name=city, hint=address.get("addressCountry")
+    )
 
 
 def _write(booking: str, reservation: dict) -> None:
@@ -174,6 +181,8 @@ def _html_segment(block: list[str]) -> dict:
     if not flight_m:
         raise ValueError(f"unexpected airline line {block[airline]!r}")
 
+    origin = _html_airport(block[dep + 1])
+    destination = _html_airport(block[arr_airport])
     return {
         "@type": "Flight",
         "flightNumber": flight_m.group("number"),
@@ -182,10 +191,10 @@ def _html_segment(block: list[str]) -> dict:
             "iataCode": flight_m.group("airline"),
             "name": flight_m.group("name"),
         },
-        "departureAirport": _html_airport(block[dep + 1]),
-        "arrivalAirport": _html_airport(block[arr_airport]),
-        "departureTime": _fmt(dep_dt),
-        "arrivalTime": _fmt(arr_dt),
+        "departureAirport": origin,
+        "arrivalAirport": destination,
+        "departureTime": localize(dep_dt, _html_airport_zone(origin)).isoformat(),
+        "arrivalTime": localize(arr_dt, _html_airport_zone(destination)).isoformat(),
     }
 
 
@@ -295,6 +304,9 @@ def extract_receipt(mail: Mail) -> int:
         if arr_dt < dep_dt:
             arr_dt += timedelta(days=1)
 
+        # The receipt only names the cities.
+        dep_zones = airport_zones(name=seg.group("origin"))
+        arr_zones = airport_zones(name=arrival.group("destination"))
         dep_airport: dict = {"@type": "Airport", "name": seg.group("origin").title()}
         if terminal:
             dep_airport["alternateName"] = f"Terminal {terminal}"
@@ -307,8 +319,8 @@ def extract_receipt(mail: Mail) -> int:
                 "@type": "Airport",
                 "name": arrival.group("destination").title(),
             },
-            "departureTime": _fmt(dep_dt),
-            "arrivalTime": _fmt(arr_dt),
+            "departureTime": localize(dep_dt, dep_zones).isoformat(),
+            "arrivalTime": localize(arr_dt, arr_zones).isoformat(),
             "pending:bookingClass": seg.group("booking_class"),
         }
         reservation: dict = {

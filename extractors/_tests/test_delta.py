@@ -20,7 +20,7 @@ def test_receipt_takes_the_year_from_the_subject(run_extractor):
                 "iataCode": "DL",
             },
             "flightNumber": "DL4567",
-            "departureTime": "2017-05-06T14:13:00",
+            "departureTime": "2017-05-06T14:13:00-07:00",
             "arrivalTime": "2017-05-06T16:27:00",
             "departureAirport": {"@type": "Airport", "name": "ALPHAVILLE, CA"},
             "arrivalAirport": {"@type": "Airport", "name": "SPRINGFIELD"},

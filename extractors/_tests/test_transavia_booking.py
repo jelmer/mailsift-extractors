@@ -34,13 +34,13 @@ def test_booking_emits_one_reservation_per_leg(run_extractor):
             "address": "Spanje",
             "iataCode": "BCN",
         },
-        "departureTime": "2025-04-04T09:15:00",
-        "arrivalTime": "2025-04-04T11:30:00",
+        "departureTime": "2025-04-04T09:15:00+02:00",
+        "arrivalTime": "2025-04-04T11:30:00+02:00",
     }
 
     inbound = out["transavia-aaaaaa-hv6112.reservation.json"]
     assert inbound["reservationFor"]["flightNumber"] == "6112"
     assert inbound["reservationFor"]["departureAirport"]["iataCode"] == "BCN"
     assert inbound["reservationFor"]["arrivalAirport"]["iataCode"] == "AMS"
-    assert inbound["reservationFor"]["departureTime"] == "2025-04-07T12:00:00"
-    assert inbound["reservationFor"]["arrivalTime"] == "2025-04-07T14:20:00"
+    assert inbound["reservationFor"]["departureTime"] == "2025-04-07T12:00:00+02:00"
+    assert inbound["reservationFor"]["arrivalTime"] == "2025-04-07T14:20:00+02:00"

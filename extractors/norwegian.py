@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 # Norwegian labels vary: `Booking reference:` on newer templates,
 # `YOUR BOOKING REFERENCE IS:` on older ones (with the reference on
@@ -115,8 +116,12 @@ def main() -> int:
                     "@type": "Airport",
                     "name": arr_airport.strip(),
                 },
-                "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    dep_dt, airport_zones(name=dep_airport)
+                ).isoformat(),
+                "arrivalTime": localize(
+                    arr_dt, airport_zones(name=arr_airport)
+                ).isoformat(),
             },
         }
         Path(f"norwegian-{booking}-{flight_no}.reservation.json").write_text(

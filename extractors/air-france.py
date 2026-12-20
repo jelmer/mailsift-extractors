@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 SUBJECT_DATE_RE = re.compile(r"on\s+(\d{1,2}/\d{1,2}/\d{4})\s*$", re.IGNORECASE)
 BOOKING_RE = re.compile(r"Booking reference\s*\n+\s*([A-Z0-9]{5,8})")
@@ -219,8 +220,22 @@ def main() -> int:
                 },
                 "departureAirport": dep_airport,
                 "arrivalAirport": arr_airport,
-                "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    dep_dt,
+                    airport_zones(
+                        header.group("from_iata"),
+                        name=dep_name,
+                        hint=header.group("from_city"),
+                    ),
+                ).isoformat(),
+                "arrivalTime": localize(
+                    arr_dt,
+                    airport_zones(
+                        header.group("to_iata"),
+                        name=arr_name,
+                        hint=header.group("to_city"),
+                    ),
+                ).isoformat(),
             },
         }
         Path(f"af-{booking}-{airline_code}{flight_num}.reservation.json").write_text(

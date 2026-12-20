@@ -43,6 +43,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 SUBJECT_BOOKING_RE = re.compile(
     r"Confirmation:\s+.+?\s+\(([A-Z0-9]{5,8})\)\s*$", re.IGNORECASE
@@ -85,6 +86,20 @@ def parse_airport(phrase: str) -> dict:
     else:
         out["name"] = phrase.strip()
     return out
+
+
+def airport_zone(phrase: str) -> frozenset[str]:
+    """The zones of `<city> (<airport name>, <country>)`."""
+    m = re.match(r"^(.+?)\s*\(([^)]+)\)\s*$", phrase.strip())
+    if not m:
+        return airport_zones(name=phrase)
+    city = m.group(1)
+    name, _, country = m.group(2).partition(",")
+    # The airport's name alone may be another place's ("Central"), so
+    # it has to match together with the city.
+    return airport_zones(name=f"{name} {city}") or airport_zones(
+        name=city, hint=country
+    )
 
 
 class LayoutError(ValueError):
@@ -224,8 +239,12 @@ def extract(mail) -> int:
             },
             "departureAirport": dep_airport,
             "arrivalAirport": arr_airport,
-            "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                dep_dt, airport_zone(dep_time_d["airport"])
+            ).isoformat(),
+            "arrivalTime": localize(
+                arr_dt, airport_zone(arr_time_d["airport"])
+            ).isoformat(),
         }
         # Cabin class lives under the pending.schema.org namespace.
         # An object @context so consumers can resolve the prefix.

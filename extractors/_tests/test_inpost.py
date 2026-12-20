@@ -33,6 +33,6 @@ def test_collected_carries_the_collection_time(run_extractor):
             "provider": PROVIDER,
             "deliveryStatus": "Delivered",
             "mailsift:direction": "outgoing",
-            "actualDeliveryTime": "2026-07-12T20:46:00",
+            "actualDeliveryTime": "2026-07-12T20:46:00+01:00",
         }
     }

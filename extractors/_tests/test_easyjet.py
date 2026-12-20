@@ -23,8 +23,8 @@ def test_two_legs_one_per_file(run_extractor):
             "airline": {"@type": "Airline", "iataCode": "EZY"},
             "departureAirport": {"@type": "Airport", "name": "London Luton"},
             "arrivalAirport": {"@type": "Airport", "name": "Amsterdam"},
-            "departureTime": "2024-07-12T18:45:00",
-            "arrivalTime": "2024-07-12T20:55:00",
+            "departureTime": "2024-07-12T18:45:00+01:00",
+            "arrivalTime": "2024-07-12T20:55:00+02:00",
         },
     }
     assert (
@@ -51,6 +51,7 @@ def test_destination_with_terminal_parenthetical(run_extractor):
     for_ = out["easyjet-terminl-ezy2461.reservation.json"]["reservationFor"]
     assert for_["arrivalAirport"]["name"] == "Lisbon (T1)"
     assert for_["departureAirport"]["name"] == "London Luton"
+    assert for_["arrivalTime"] == "2026-07-24T15:10:00+01:00"
     assert for_["flightNumber"] == "2461"
 
 
@@ -71,7 +72,7 @@ def test_legacy_body_extracts_two_legs(run_extractor):
     assert for_["flightNumber"] == "2163"
     assert for_["departureAirport"]["name"] == "London Luton"
     assert for_["arrivalAirport"]["name"] == "Amsterdam"
-    assert for_["departureTime"] == "2013-10-25T18:55:00"
+    assert for_["departureTime"] == "2013-10-25T18:55:00+01:00"
     inbound = out["easyjet-leg2013-ezy2152.reservation.json"]
     # Passenger name above the itinerary must not leak into origin.
     assert inbound["reservationFor"]["departureAirport"]["name"] == "Amsterdam"
@@ -96,8 +97,8 @@ def test_unsigned_2015_mail_extracts(run_extractor):
                     "@type": "Airport",
                     "name": "London Gatwick (North Terminal)",
                 },
-                "departureTime": "2015-03-01T20:50:00",
-                "arrivalTime": "2015-03-02T00:25:00",
+                "departureTime": "2015-03-01T20:50:00+02:00",
+                "arrivalTime": "2015-03-02T00:25:00+00:00",
             },
         }
     }

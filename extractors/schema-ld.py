@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message
+from timezones import address_zones, airport_zones, localize
 
 SUPPORTED_TYPES = {
     "FlightReservation",
@@ -97,6 +98,84 @@ def normalise(obj: Any) -> Any:
     if isinstance(obj, str):
         return canonical_datetime(obj)
     return obj
+
+
+def place_zones(place: Any) -> frozenset[str]:
+    """The zones a schema.org Place could be in, going by its own data."""
+    if not isinstance(place, dict):
+        return frozenset()
+    if type_of(place) == "Airport":
+        code = place.get("iataCode")
+        name = place.get("name")
+        zones = airport_zones(
+            code if isinstance(code, str) else None,
+            name=name if isinstance(name, str) else None,
+        )
+        if zones:
+            return zones
+    address = place.get("address")
+    if isinstance(address, str | dict):
+        return address_zones(address)
+    return frozenset()
+
+
+def localized(value: Any, zones: frozenset[str]) -> Any:
+    """Give a canonical date-time that has no offset the one `zones` agree on.
+
+    Anything else, including a date-time that already has an offset,
+    comes back as it is.
+    """
+    if not isinstance(value, str) or not _HAS_TIME_RE.match(value):
+        return value
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        # Not a date-time after all; canonical_datetime() left it alone too.
+        return value
+    if parsed.tzinfo is not None:
+        return value
+    return localize(parsed, zones).isoformat()
+
+
+# The places, on a reservation's `reservationFor`, that each of its
+# times is local to.
+_DEPARTURE_PLACES = ("departureAirport", "departureStation", "departureBusStop")
+_ARRIVAL_PLACES = ("arrivalAirport", "arrivalStation", "arrivalBusStop")
+_TRIP_TIMES = {
+    "departureTime": _DEPARTURE_PLACES,
+    "boardingTime": _DEPARTURE_PLACES,
+    "arrivalTime": _ARRIVAL_PLACES,
+}
+# Times that are local to where the stay, meal or event is.
+_VENUE_TIMES = ("checkinTime", "checkoutTime", "startTime", "endTime")
+_EVENT_TIMES = ("startDate", "endDate", "doorTime")
+
+
+def localise(reservation: dict[str, Any]) -> None:
+    """Work out the offset of the reservation's times that lack one.
+
+    The markup says where things happen (an airport, the address of a
+    hotel or venue) more often than it says which zone its times are
+    in. Times whose place is missing, or doesn't settle the offset,
+    stay floating, as do those that aren't tied to a place
+    (`bookingTime`, `modifiedTime`).
+    """
+    subject = reservation.get("reservationFor")
+    if not isinstance(subject, dict):
+        return
+    for key, places in _TRIP_TIMES.items():
+        if key in subject:
+            zones = frozenset().union(
+                *(place_zones(subject.get(place)) for place in places)
+            )
+            subject[key] = localized(subject[key], zones)
+    venue = place_zones(subject) or place_zones(subject.get("location"))
+    for key in _VENUE_TIMES:
+        if key in reservation:
+            reservation[key] = localized(reservation[key], venue)
+    for key in _EVENT_TIMES:
+        if key in subject:
+            subject[key] = localized(subject[key], venue)
 
 
 def walk_objects(obj: Any) -> Iterable[dict[str, Any]]:
@@ -241,8 +320,10 @@ def main() -> int:
         while out.exists():
             suffix += 1
             out = Path(f"{slug}-{suffix}.reservation.json")
+        reservation = normalise(obj)
+        localise(reservation)
         out.write_text(
-            json.dumps(normalise(obj), ensure_ascii=False),
+            json.dumps(reservation, ensure_ascii=False),
             encoding="utf-8",
         )
         references.setdefault(str(identifier), slug)

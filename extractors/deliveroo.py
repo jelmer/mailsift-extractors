@@ -45,12 +45,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message
+from timezones import address_zones, localize
 
 ORDER_ID_RE = re.compile(r"Your\s+Deliveroo\s+order\s+ID\s+is\s+(\d+)", re.IGNORECASE)
 SHORT_ORDER_ID_RE = re.compile(r"Order\s+#(\d+)", re.IGNORECASE)
 DELIVER_FROM_RE = re.compile(
     r"Deliver\s+from:\s*\n\s*\n(?P<merchant>[^\n]+)\n", re.IGNORECASE
 )
+# The restaurant's name, address and phone number, one per line.
+DELIVER_FROM_BLOCK_RE = re.compile(
+    r"Deliver\s+from:\s*\n(?P<block>.*?)\n\s*Deliver\s+to:", re.IGNORECASE | re.DOTALL
+)
+PHONE_RE = re.compile(r"\+?[\d ]+")
 ITEM_RE = re.compile(
     r"^\s*(?P<qty>\d+)x\s+(?P<name>[^\n-]+?)\s+-\s+([£€$])(?P<price>\d+(?:\.\d{2})?)\s*$",
     re.MULTILINE,
@@ -61,6 +67,21 @@ ETA_RE = re.compile(
     re.IGNORECASE,
 )
 SYMBOL_TO_CURRENCY = {"£": "GBP", "€": "EUR", "$": "USD"}
+
+
+def restaurant_zones(text: str) -> frozenset[str]:
+    """The zones the restaurant could be in, going by its address.
+
+    Deliveroo writes no country, so this only places British
+    restaurants, by their postcode.
+    """
+    # TODO(jelmer): place restaurants outside the UK.
+    m = DELIVER_FROM_BLOCK_RE.search(text)
+    if m is None:
+        return frozenset()
+    lines = [line.strip() for line in m["block"].splitlines() if line.strip()]
+    address = [line for line in lines[1:] if not PHONE_RE.fullmatch(line)]
+    return address_zones(", ".join(address))
 
 
 def main() -> int:
@@ -139,6 +160,7 @@ def main() -> int:
             eta = eta + timedelta(days=1)
         # Treat the ETA as a 30-minute window so it shows up nicely.
         end = eta + timedelta(minutes=30)
+        zones = restaurant_zones(text)
         reservation = {
             "@context": "https://schema.org",
             "@type": "EventReservation",
@@ -146,8 +168,8 @@ def main() -> int:
             "reservationFor": {
                 "@type": "Event",
                 "name": f"Deliveroo: {merchant}",
-                "startDate": eta.strftime("%Y-%m-%dT%H:%M:%S"),
-                "endDate": end.strftime("%Y-%m-%dT%H:%M:%S"),
+                "startDate": localize(eta, zones).isoformat(),
+                "endDate": localize(end, zones).isoformat(),
             },
         }
         Path(f"deliveroo-delivery-{order_id}.reservation.json").write_text(

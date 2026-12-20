@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 MONTHS = {
     "januari": 1,
@@ -94,6 +95,10 @@ def first_time(lines: list[str], start: int) -> tuple[re.Match, int]:
     raise ValueError(f"no time after line {start}")
 
 
+def airport_zone(name: str, country: str | None) -> frozenset[str]:
+    return airport_zones(name=name, hint=country)
+
+
 def parse_segment(day: date, lines: list[str]) -> dict:
     """`lines` runs from the "AIR" line to the next segment."""
     flight = FLIGHT_RE.match(lines[1])
@@ -116,14 +121,23 @@ def parse_segment(day: date, lines: list[str]) -> dict:
     if arrival.group(4):
         arrives += timedelta(days=1)
 
+    locator = value_after(lines, "Airline locator")
+    # The country follows the locator for the departure, and the
+    # "Reistijd" label and its value for the arrival.
+    origin = airport_zone(lines[van], lines[locator + 1])
+    destination = airport_zone(
+        lines[aankomst],
+        lines[aankomst + 3] if lines[aankomst + 1] == "Reistijd" else None,
+    )
+
     segment: dict = {
         "@type": "Flight",
         "flightNumber": flight.group(3),
         "airline": {"@type": "Airline", "iataCode": flight.group(2)},
         "departureAirport": {"@type": "Airport", "name": lines[van]},
         "arrivalAirport": {"@type": "Airport", "name": lines[aankomst]},
-        "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-        "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+        "departureTime": localize(departs, origin).isoformat(),
+        "arrivalTime": localize(arrives, destination).isoformat(),
     }
     if flight.group(1):
         segment["airline"]["name"] = flight.group(1)
@@ -131,10 +145,9 @@ def parse_segment(day: date, lines: list[str]) -> dict:
         segment["departureTerminal"] = departure.group(3)
     if arrival.group(3):
         segment["arrivalTerminal"] = arrival.group(3)
-    locator = lines[value_after(lines, "Airline locator")]
     stoel = value_after(lines, "Stoel")
     seat = lines[stoel] if stoel != i else None
-    return {"flight": segment, "locator": locator, "seat": seat}
+    return {"flight": segment, "locator": lines[locator], "seat": seat}
 
 
 def main() -> int:

@@ -40,6 +40,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import address_zones, localize
 
 CONFIRMATION_RE = re.compile(r"Confirmation number:\s*(\d+)", re.IGNORECASE)
 HOTEL_RE = re.compile(r"^Hotel:\s*\n\s*(.+?)\s*$", re.MULTILINE)
@@ -114,12 +115,18 @@ def parse_stay(text: str) -> dict | None:
     if checkin is None or checkout is None:
         return None
 
+    # travelodge.co.uk also sells its hotels in Spain, so only a UK
+    # postcode places the hotel. Cancellations leave the postcode out.
+    # TODO(jelmer): work out the zone from the hotel's name when there is no postcode.
+    postcode_match = POSTCODE_RE.search(text)
+    zones = address_zones(postcode_match.group(1) if postcode_match else None)
+
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "LodgingReservation",
         "reservationNumber": f"travelodge-{confirmation.group(1)}",
-        "checkinTime": checkin.strftime("%Y-%m-%dT%H:%M:%S"),
-        "checkoutTime": checkout.strftime("%Y-%m-%dT%H:%M:%S"),
+        "checkinTime": localize(checkin, zones).isoformat(),
+        "checkoutTime": localize(checkout, zones).isoformat(),
         "reservationFor": {
             "@type": "LodgingBusiness",
             "name": f"Travelodge {hotel_match.group(1)}",

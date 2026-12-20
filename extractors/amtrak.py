@@ -23,6 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize, us_state_zones
 
 RESERVATION_RE = re.compile(r"Reservation Number\s*-\s*([A-Z0-9]{6})")
 TICKET_NUMBER_RE = re.compile(r"Ticket Number\s*([0-9]{10,16})")
@@ -98,7 +99,11 @@ def main() -> int:
                 "provider": {"@type": "Organization", "name": "Amtrak"},
                 "departureStation": dep_station,
                 "arrivalStation": arr_station,
-                "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+                # TODO(jelmer): stations in states with two zones, and
+                # in Canada, need a station table; they stay floating.
+                "departureTime": localize(
+                    dep_dt, us_state_zones(dep_state)
+                ).isoformat(),
             },
         }
         slug = f"amtrak-{reservation_number}-{seg.group('num')}"

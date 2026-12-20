@@ -25,12 +25,12 @@ def test_two_segment_confirmation_emits_two_reservations(run_extractor):
         "@type": "Airport",
         "name": "Oslo-Gardermoen",
     }
-    assert outbound["reservationFor"]["departureTime"] == "2025-06-10T09:20:00"
-    assert outbound["reservationFor"]["arrivalTime"] == "2025-06-10T12:25:00"
+    assert outbound["reservationFor"]["departureTime"] == "2025-06-10T09:20:00+01:00"
+    assert outbound["reservationFor"]["arrivalTime"] == "2025-06-10T12:25:00+02:00"
 
     inbound = out["norwegian-CCCCCC-DY1312.reservation.json"]
-    assert inbound["reservationFor"]["departureTime"] == "2025-06-15T14:25:00"
-    assert inbound["reservationFor"]["arrivalTime"] == "2025-06-15T15:45:00"
+    assert inbound["reservationFor"]["departureTime"] == "2025-06-15T14:25:00+02:00"
+    assert inbound["reservationFor"]["arrivalTime"] == "2025-06-15T15:45:00+01:00"
 
 
 def test_legacy_label_variant(run_extractor):
@@ -43,4 +43,4 @@ def test_legacy_label_variant(run_extractor):
     r = out["norwegian-LEGACY-DY5407.reservation.json"]
     assert r["reservationNumber"] == "LEGACY"
     assert r["reservationFor"]["flightNumber"] == "5407"
-    assert r["reservationFor"]["departureTime"] == "2014-11-20T20:15:00"
+    assert r["reservationFor"]["departureTime"] == "2014-11-20T20:15:00+00:00"

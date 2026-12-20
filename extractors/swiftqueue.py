@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 TIME_RE = re.compile(
     r"Time:\s*\n+\s*"
@@ -37,6 +38,8 @@ TIME_RE = re.compile(
 )
 LOCATION_RE = re.compile(r"Location:\s*\n+\s*(.+?)(?=\n\n|$)", re.DOTALL)
 CLINIC_RE = re.compile(r"appointment\s+at\s+(.+?)\s*[.\n]", re.IGNORECASE)
+# Swiftqueue serves clinics in the UK and Ireland, which keep the same time.
+ZONES = ("Europe/London", "Europe/Dublin")
 
 
 def parse_when(date_str: str, time_str: str) -> datetime | None:
@@ -87,7 +90,7 @@ def main() -> int:
         "reservationFor": {
             "@type": "Event",
             "name": summary,
-            "startDate": start.strftime("%Y-%m-%dT%H:%M:%S"),
+            "startDate": localize(start, ZONES).isoformat(),
         },
     }
     if location:

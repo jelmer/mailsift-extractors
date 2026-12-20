@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import country_zones, localize, us_state_zones
 
 TRACKING_RE = re.compile(r"Tracking\s+ID\s+(\d{12,15})", re.IGNORECASE)
 SUBJECT_TRACKING_RE = re.compile(r"\b(\d{12,15})\b")
@@ -43,6 +44,10 @@ WINDOW_RE = re.compile(
 SCHEDULED_DATE_RE = re.compile(
     r"Scheduled\s+delivery\s+date\s+[A-Z][a-z]+,?\s+(\d{1,2}/\d{1,2}/\d{4})",
     re.IGNORECASE,
+)
+# "To LONDON, LO, GB": city, state or province, country.
+DESTINATION_RE = re.compile(
+    r"\bTo\s+[^,\n]+,\s*(?P<state>[A-Z]{2}),\s*(?P<country>[A-Z]{2})\b"
 )
 DELIVERED_RE = re.compile(
     r"Delivery\s+Date\s+[A-Z][a-z]+,?\s+(\d{1,2}/\d{1,2}/\d{4})\s+"
@@ -127,6 +132,16 @@ def main() -> int:
     window_start: datetime | None = None
     window_end: datetime | None = None
 
+    # Times are local to the destination.
+    zones: frozenset[str] = frozenset()
+    destination = DESTINATION_RE.search(text)
+    if destination and destination.group("country") == "US":
+        zones = us_state_zones(destination.group("state"))
+    elif destination:
+        # TODO(jelmer): use the city and province to settle on a zone in
+        # other countries that have several.
+        zones = country_zones(destination.group("country"))
+
     if status == "OutForDelivery":
         win = WINDOW_RE.search(text)
         # The "today" mail rarely has the explicit scheduled-date; fall
@@ -138,19 +153,23 @@ def main() -> int:
         if win and day is not None:
             sh, sm = parse_clock(win.group(1))
             eh, em = parse_clock(win.group(2))
-            window_start = day.replace(hour=sh, minute=sm, second=0, microsecond=0)
-            window_end = day.replace(hour=eh, minute=em, second=0, microsecond=0)
-            parcel["expectedArrivalFrom"] = window_start.strftime("%Y-%m-%dT%H:%M:%S")
-            parcel["expectedArrivalUntil"] = window_end.strftime("%Y-%m-%dT%H:%M:%S")
+            window_start = localize(
+                day.replace(hour=sh, minute=sm, second=0, microsecond=0), zones
+            )
+            window_end = localize(
+                day.replace(hour=eh, minute=em, second=0, microsecond=0), zones
+            )
+            parcel["expectedArrivalFrom"] = window_start.isoformat()
+            parcel["expectedArrivalUntil"] = window_end.isoformat()
     elif status == "Delivered":
         d = DELIVERED_RE.search(text)
         if d:
             day = parse_date(d.group(1))
             if day is not None:
                 h, mm = parse_clock(d.group(2))
-                parcel["actualDeliveryTime"] = day.replace(hour=h, minute=mm).strftime(
-                    "%Y-%m-%dT%H:%M:%S"
-                )
+                parcel["actualDeliveryTime"] = localize(
+                    day.replace(hour=h, minute=mm), zones
+                ).isoformat()
     elif status == "OnItsWay":
         d = SCHEDULED_DATE_RE.search(text)
         if d:

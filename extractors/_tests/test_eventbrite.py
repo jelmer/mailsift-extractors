@@ -14,8 +14,8 @@ def test_order_confirmation_emits_event_reservation(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Example Event Title",
-            "startDate": "2023-06-29T19:00:00",
-            "endDate": "2023-06-29T21:00:00",
+            "startDate": "2023-06-29T19:00:00+01:00",
+            "endDate": "2023-06-29T21:00:00+01:00",
             "location": {
                 "@type": "Place",
                 "name": "Example Venue",
@@ -37,8 +37,8 @@ def test_order_cancellation_flags_reservation_cancelled(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Example Event Title",
-            "startDate": "2023-06-29T19:00:00",
-            "endDate": "2023-06-29T21:00:00",
+            "startDate": "2023-06-29T19:00:00+01:00",
+            "endDate": "2023-06-29T21:00:00+01:00",
         },
         "provider": {"@type": "Organization", "name": "Eventbrite"},
     }
