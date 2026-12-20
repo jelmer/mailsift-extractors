@@ -35,6 +35,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
 REFERENCE_RE = re.compile(r"\bEurostar reference : ([A-Z0-9]{6})\b")
 # The fare class separates the train number from the origin.
@@ -86,8 +88,10 @@ def parse_leg(text: str, sent: datetime) -> dict:
             "provider": {"@type": "Organization", "name": "Eurostar"},
             "departureStation": {"@type": "TrainStation", "name": m["origin"]},
             "arrivalStation": {"@type": "TrainStation", "name": m["destination"]},
-            "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(departs, station_zones(m["origin"])).isoformat(),
+            "arrivalTime": localize(
+                arrives, station_zones(m["destination"])
+            ).isoformat(),
             "trainNumber": m["train"],
         }
     }

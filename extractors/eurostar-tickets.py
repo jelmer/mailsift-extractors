@@ -62,6 +62,8 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
 # `strip_html` collapses the label and its value onto one line, but
 # some layouts still split them; accept either.
@@ -305,13 +307,15 @@ def main() -> int:
                     "@type": "TrainStation",
                     "name": leg["destination"],
                 },
-                "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    leg["departs"], station_zones(leg["origin"])
+                ).isoformat(),
             },
         }
         if leg.get("arrives"):
-            reservation["reservationFor"]["arrivalTime"] = leg["arrives"].strftime(
-                "%Y-%m-%dT%H:%M:%S"
-            )
+            reservation["reservationFor"]["arrivalTime"] = localize(
+                leg["arrives"], station_zones(leg["destination"])
+            ).isoformat()
         if leg.get("train"):
             reservation["reservationFor"]["trainNumber"] = leg["train"]
         # One ticket per passenger; the seat parsed is the first one's.

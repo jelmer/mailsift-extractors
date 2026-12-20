@@ -34,6 +34,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
 HEADLINE_RE = re.compile(
     r"Your trip to .+? departing \w+,?\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})",
@@ -159,8 +161,12 @@ def main() -> int:
                     "@type": "TrainStation",
                     "name": leg["destination"],
                 },
-                "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": leg["arrives"].strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    leg["departs"], station_zones(leg["origin"])
+                ).isoformat(),
+                "arrivalTime": localize(
+                    leg["arrives"], station_zones(leg["destination"])
+                ).isoformat(),
             },
         }
         if "operator" in leg:

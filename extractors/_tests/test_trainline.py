@@ -15,7 +15,7 @@ def test_single_leg_carries_the_operator_and_total(run_extractor):
             "departureStation": {"@type": "TrainStation", "name": "Alphaville"},
             "arrivalStation": {"@type": "TrainStation", "name": "Springfield"},
             "departureTime": "2024-04-14T13:30:00",
-            "arrivalTime": "2024-04-14T14:30:00",
+            "arrivalTime": "2024-04-14T14:30:00+01:00",
             "provider": {"@type": "Organization", "name": "Northern Vale Railway"},
         },
         "totalPrice": {

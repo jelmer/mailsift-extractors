@@ -25,6 +25,11 @@ tests/
   corpus/               saved .eml fixtures
 ```
 
+`extractors/_lib/station-timezones.tsv` is derived from Trainline's
+[stations dataset](https://github.com/trainline-eu/stations) and is
+made available under the
+[Open Database License](https://opendatacommons.org/licenses/odbl/1-0/).
+
 ## Running the tests
 
 ```sh

@@ -50,8 +50,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
-# TODO: add French support once a sample confirmation is available.
+# TODO(jelmer): add French support once a sample confirmation is available.
 REFERENCE_RE = re.compile(
     r"^(?:Booking [Rr]eference|Boekingsreferentie):\s*([A-Z0-9]{6})$"
 )
@@ -89,7 +91,7 @@ TIME_RE = re.compile(r"^(\d{2}):(\d{2})$")
 SEAT_RE = re.compile(
     r"^(?:Coach|Rijtuig)\s+(?P<coach>\S+)\s*-\s*(?:Seat|Zitplaats)\s+(?P<seat>\S+)$"
 )
-# TODO: add the Dutch (and French) equivalent once a journeyless exchange
+# TODO(jelmer): add the Dutch (and French) equivalent once a journeyless exchange
 # confirmation in that language is available.
 NO_JOURNEYS = "To see your updated journey details, please view your booking online"
 
@@ -118,8 +120,8 @@ def parse_leg(lines: list[str]) -> dict:
             "provider": {"@type": "Organization", "name": "Eurostar"},
             "departureStation": {"@type": "TrainStation", "name": origin},
             "arrivalStation": {"@type": "TrainStation", "name": destination},
-            "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(departs, station_zones(origin)).isoformat(),
+            "arrivalTime": localize(arrives, station_zones(destination)).isoformat(),
         }
     }
     # A booking with several passengers lists a seat for each; the

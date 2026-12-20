@@ -38,6 +38,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from stations import station_zones
+from timezones import localize
 
 REFERENCE_RE = re.compile(r"^Booking reference:\s*([A-Z0-9]{6})$")
 DIRECTIONS = {"Going out": "outbound", "Coming back": "return"}
@@ -89,8 +91,12 @@ def parse_journey(lines: list[str], sent: datetime) -> dict:
                 "@type": "TrainStation",
                 "name": route["destination"],
             },
-            "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                departs, station_zones(route["origin"])
+            ).isoformat(),
+            "arrivalTime": localize(
+                arrives, station_zones(route["destination"])
+            ).isoformat(),
         }
     }
     # Each passenger has a seat; the first is enough for the calendar.
