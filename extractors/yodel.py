@@ -28,10 +28,12 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 TRACKING_RE = re.compile(r"\b(JD\d{15,20})\b")
 WINDOW_RE = re.compile(r"\b(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\b")
@@ -99,11 +101,21 @@ def main() -> int:
         if wm and mail.date is not None:
             sh, sm = (int(x) for x in wm.group(1).split(":"))
             eh, em = (int(x) for x in wm.group(2).split(":"))
-            day = mail.date.replace(tzinfo=None)
-            window_start = day.replace(hour=sh, minute=sm, second=0, microsecond=0)
-            window_end = day.replace(hour=eh, minute=em, second=0, microsecond=0)
-            parcel["expectedArrivalFrom"] = window_start.strftime("%Y-%m-%dT%H:%M:%S")
-            parcel["expectedArrivalUntil"] = window_end.strftime("%Y-%m-%dT%H:%M:%S")
+            # "Today" is the day the mail was sent, as the recipient saw it.
+            day = mail.date
+            if day.tzinfo is not None:
+                day = day.astimezone(ZoneInfo("Europe/London"))
+            day = day.replace(tzinfo=None)
+            window_start = localize(
+                day.replace(hour=sh, minute=sm, second=0, microsecond=0),
+                "Europe/London",
+            )
+            window_end = localize(
+                day.replace(hour=eh, minute=em, second=0, microsecond=0),
+                "Europe/London",
+            )
+            parcel["expectedArrivalFrom"] = window_start.isoformat()
+            parcel["expectedArrivalUntil"] = window_end.isoformat()
 
     Path(f"yodel-{tracking}.parcel.json").write_text(
         json.dumps(parcel, ensure_ascii=False), encoding="utf-8"

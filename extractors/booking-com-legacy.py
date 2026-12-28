@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import address_zones, localize
 
 SUBJECT_RE = re.compile(r"^Your booking at (.+)$", re.IGNORECASE)
 
@@ -48,7 +49,9 @@ def label_index(lines: list[str], label: str, start: int = 0) -> int | None:
     return None
 
 
-def parse_check(lines: list[str], label: str, *, last_time: bool) -> str:
+def parse_check(
+    lines: list[str], label: str, zones: frozenset[str], *, last_time: bool
+) -> str:
     i = label_index(lines, label)
     if i is None or i + 1 >= len(lines):
         raise ValueError(f"no {label} line")
@@ -68,7 +71,7 @@ def parse_check(lines: list[str], label: str, *, last_time: bool) -> str:
     if not times:
         return date.strftime("%Y-%m-%d")
     hh, mm = times[-1] if last_time else times[0]
-    return date.replace(hour=int(hh), minute=int(mm)).strftime("%Y-%m-%dT%H:%M:%S")
+    return localize(date.replace(hour=int(hh), minute=int(mm)), zones).isoformat()
 
 
 def postal_address(lines: list[str]) -> dict | str:
@@ -153,23 +156,29 @@ def main() -> int:
         raise ValueError("no booking number")
     booking_number = lines[i + 1]
 
-    reservation: dict = {
-        "@context": "https://schema.org",
-        "@type": "LodgingReservation",
-        "reservationNumber": booking_number,
-        "checkinTime": parse_check(lines, "Check-in", last_time=False),
-        "checkoutTime": parse_check(lines, "Check-out", last_time=True),
-        "reservationFor": {"@type": "LodgingBusiness", "name": hotel},
-    }
-
+    address = telephone = None
     a = label_index(lines, "Address")
     if a is not None:
         p = label_index(lines, "Phone", a + 1)
         if p is None:
             raise ValueError("address block without a phone line")
-        reservation["reservationFor"]["address"] = postal_address(lines[a + 1 : p])
+        address = postal_address(lines[a + 1 : p])
         if p + 1 < len(lines):
-            reservation["reservationFor"]["telephone"] = lines[p + 1]
+            telephone = lines[p + 1]
+
+    zones = address_zones(address)
+    reservation: dict = {
+        "@context": "https://schema.org",
+        "@type": "LodgingReservation",
+        "reservationNumber": booking_number,
+        "checkinTime": parse_check(lines, "Check-in", zones, last_time=False),
+        "checkoutTime": parse_check(lines, "Check-out", zones, last_time=True),
+        "reservationFor": {"@type": "LodgingBusiness", "name": hotel},
+    }
+    if address is not None:
+        reservation["reservationFor"]["address"] = address
+    if telephone is not None:
+        reservation["reservationFor"]["telephone"] = telephone
 
     person = under_name(lines, i)
     if person:

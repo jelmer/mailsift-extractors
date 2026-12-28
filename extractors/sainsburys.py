@@ -30,6 +30,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, read_message, strip_html
+from timezones import localize
 
 MONTHS = {
     "january": 1,
@@ -170,8 +171,9 @@ def _make_reservation(
         "reservationFor": {
             "@type": "Event",
             "name": "Sainsbury's delivery",
-            "startDate": dtstart.strftime("%Y-%m-%dT%H:%M:%S"),
-            "endDate": dtend.strftime("%Y-%m-%dT%H:%M:%S"),
+            # Sainsbury's only delivers in the UK.
+            "startDate": localize(dtstart, "Europe/London").isoformat(),
+            "endDate": localize(dtend, "Europe/London").isoformat(),
             "location": location,
         },
     }

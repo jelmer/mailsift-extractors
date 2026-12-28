@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, read_message, strip_html
+from timezones import localize
 
 TRACKING_RE = re.compile(r"Your parcel:\s*(\d{4}\s\d{4}\s\d{3}\s\d{3})")
 # "TODAY 9th February 2026 between 13:40 - 14:40"
@@ -153,14 +154,15 @@ def main() -> int:
                 month = MONTHS[month_name]
                 sh, sm = (int(x) for x in m.group(4).split(":"))
                 eh, em = (int(x) for x in m.group(5).split(":"))
-                window_start = datetime(year, month, day, sh, sm)
-                window_end = datetime(year, month, day, eh, em)
-                parcel["expectedArrivalFrom"] = window_start.strftime(
-                    "%Y-%m-%dT%H:%M:%S"
+                # dpd.co.uk only delivers within the UK.
+                window_start = localize(
+                    datetime(year, month, day, sh, sm), "Europe/London"
                 )
-                parcel["expectedArrivalUntil"] = window_end.strftime(
-                    "%Y-%m-%dT%H:%M:%S"
+                window_end = localize(
+                    datetime(year, month, day, eh, em), "Europe/London"
                 )
+                parcel["expectedArrivalFrom"] = window_start.isoformat()
+                parcel["expectedArrivalUntil"] = window_end.isoformat()
 
     Path(f"dpd-{tracking}.parcel.json").write_text(
         json.dumps(parcel, ensure_ascii=False), encoding="utf-8"

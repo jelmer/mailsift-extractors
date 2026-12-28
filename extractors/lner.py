@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 REFERENCE_RE = re.compile(r"Transaction Reference\s*-\s*([A-Z0-9]{8,12})")
 JOURNEY_RE = re.compile(r"Journey\s+(\d+)\s*-\s*(Outward|Return)", re.IGNORECASE)
@@ -95,7 +96,9 @@ def main() -> int:
 
         def combine(d: datetime, hhmm: str) -> str:
             hh, mm = TIME_RE.match(hhmm).groups()  # type: ignore[union-attr]
-            return d.replace(hour=int(hh), minute=int(mm)).strftime("%Y-%m-%dT%H:%M:%S")
+            when = d.replace(hour=int(hh), minute=int(mm))
+            # LNER only runs in Great Britain.
+            return localize(when, "Europe/London").isoformat()
 
         reservation: dict = {
             "@context": "https://schema.org",

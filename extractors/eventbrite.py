@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message
+from timezones import abbreviation_offset, address_zones, country_zones, localize
 
 SUBJECT_CONFIRM_RE = re.compile(
     r"^Order Confirmation for\s+(?P<event>.+?)\s*$", re.IGNORECASE
@@ -95,6 +96,21 @@ MONTHS = {
     "Dec": 12,
     "December": 12,
 }
+
+
+def with_offset(when: datetime, label: str | None, address: str | None) -> datetime:
+    """Attach the UTC offset of the event's zone to `when`, if known.
+
+    `label` is what follows the times in brackets: an abbreviation
+    (`BST`) on cancellations, the zone's name (`United Kingdom Time`)
+    on confirmations. Failing that the venue's address may tell.
+    """
+    offset = abbreviation_offset(label)
+    if offset is not None:
+        return when.replace(tzinfo=offset)
+    # TODO(jelmer): zones that are not named after a country ("Eastern Time").
+    zones = country_zones((label or "").removesuffix(" Time"))
+    return localize(when, zones or address_zones(address))
 
 
 def parse_time(value: str) -> tuple[int, int]:
@@ -254,6 +270,7 @@ def main() -> int:
     if dates is None:
         return 0
     start, end = dates
+    zone_label = m.group("tz") if m is not None else None
 
     address = extract_map_address(mail.text)
     venue_line = None
@@ -278,8 +295,8 @@ def main() -> int:
         "reservationFor": {
             "@type": "Event",
             "name": name,
-            "startDate": start.strftime("%Y-%m-%dT%H:%M:%S"),
-            "endDate": end.strftime("%Y-%m-%dT%H:%M:%S"),
+            "startDate": with_offset(start, zone_label, address).isoformat(),
+            "endDate": with_offset(end, zone_label, address).isoformat(),
         },
         "provider": {"@type": "Organization", "name": "Eventbrite"},
     }

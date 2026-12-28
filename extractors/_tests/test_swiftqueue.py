@@ -12,7 +12,7 @@ def test_blood_test_confirmation_emits_event_reservation(run_extractor):
     assert res["reservationFor"] == {
         "@type": "Event",
         "name": "Example Community Clinic",
-        "startDate": "2024-12-06T08:45:00",
+        "startDate": "2024-12-06T08:45:00+00:00",
         "location": {
             "@type": "Place",
             "name": (

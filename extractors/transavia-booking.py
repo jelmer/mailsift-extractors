@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 BOOKING_RE = re.compile(r"Boekingsnummer:\s*([A-Z0-9]{5,8})")
 
@@ -150,8 +151,18 @@ def main() -> int:
                 },
                 "departureAirport": origin,
                 "arrivalAirport": dest,
-                "departureTime": dep.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arr.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(
+                    dep,
+                    airport_zones(
+                        origin_iata, name=origin["name"], hint=origin.get("address")
+                    ),
+                ).isoformat(),
+                "arrivalTime": localize(
+                    arr,
+                    airport_zones(
+                        dest_iata, name=dest["name"], hint=dest.get("address")
+                    ),
+                ).isoformat(),
             },
         }
 

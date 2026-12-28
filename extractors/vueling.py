@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 BOOKING_RE = re.compile(r"Booking code\s+([A-Z0-9]{5,8})")
 LEG_RE = re.compile(r"^(Outbound|Return)\s*$", re.MULTILINE)
@@ -107,12 +108,18 @@ def main() -> int:
     total = TOTAL_RE.search(text)
 
     for index, leg in enumerate(legs):
+        # TODO(jelmer): a leg without airport codes still names its origin and
+        # destination cities; look the zone up by those.
         flight: dict = {
             "@type": "Flight",
             "airline": {"@type": "Airline", "name": "Vueling", "iataCode": "VY"},
             "flightNumber": leg["flight"],
-            "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": leg["arrives"].strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                leg["departs"], airport_zones(leg.get("origin"))
+            ).isoformat(),
+            "arrivalTime": localize(
+                leg["arrives"], airport_zones(leg.get("destination"))
+            ).isoformat(),
         }
         if "origin" in leg:
             flight["departureAirport"] = {

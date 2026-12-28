@@ -33,6 +33,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize, us_state_zones
 
 SUBJECT_YEAR_RE = re.compile(r"\b\d{1,2}[A-Z]{3}(\d{2})\s*$")
 CONFIRMATION_RE = re.compile(r"Trip Confirmation #:\s*([A-Z0-9]{5,8})")
@@ -52,6 +53,14 @@ def to_24h(hour: str, minute: str, meridiem: str) -> tuple[int, int]:
     elif meridiem.lower() == "am" and value == 12:
         value = 0
     return (value, int(minute))
+
+
+def airport_zone(place: str | None) -> frozenset[str]:
+    """`place` is a city, with a state after a comma for US ones."""
+    if place is None:
+        return frozenset()
+    city, _, state = place.partition(",")
+    return us_state_zones(state) or airport_zones(name=city)
 
 
 def parse_leg(window: str, day: str, month: str, year: int) -> dict | None:
@@ -133,8 +142,12 @@ def main() -> int:
                 "iataCode": "DL",
             },
             "flightNumber": leg["flight"],
-            "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": leg["arrives"].strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                leg["departs"], airport_zone(leg.get("origin"))
+            ).isoformat(),
+            "arrivalTime": localize(
+                leg["arrives"], airport_zone(leg.get("destination"))
+            ).isoformat(),
         }
         if "origin" in leg:
             flight["departureAirport"] = {"@type": "Airport", "name": leg["origin"]}

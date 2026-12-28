@@ -16,7 +16,7 @@ def test_eticket_order_emits_reservation_and_ticket_pdf(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Example Artist",
-            "startDate": "2023-04-06T19:30:00",
+            "startDate": "2023-04-06T19:30:00+01:00",
             "location": {
                 "@type": "Place",
                 "name": "Example Venue, London",
@@ -39,12 +39,12 @@ def test_collect_at_venue_order_emits_only_reservation(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Another Artist",
-            "startDate": "2023-11-13T19:30:00",
+            "startDate": "2023-11-13T19:30:00+00:00",
             "location": {
                 "@type": "Place",
                 "name": "The Example Club, Camden, London",
             },
-            "doorTime": "2023-11-13T19:00:00",
+            "doorTime": "2023-11-13T19:00:00+00:00",
         },
         "provider": {"@type": "Organization", "name": "See Tickets"},
     }

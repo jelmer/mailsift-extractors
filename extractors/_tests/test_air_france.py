@@ -29,8 +29,8 @@ def test_single_segment_emits_one_reservation(run_extractor):
         "address": "Paris",
         "alternateName": "Terminal 2F",
     }
-    assert flight["departureTime"] == "2023-12-30T18:05:00"
-    assert flight["arrivalTime"] == "2023-12-30T19:45:00"
+    assert flight["departureTime"] == "2023-12-30T18:05:00+01:00"
+    assert flight["arrivalTime"] == "2023-12-30T19:45:00+01:00"
 
 
 def test_handles_split_line_html_format(run_extractor):
@@ -54,8 +54,8 @@ def test_handles_split_line_html_format(run_extractor):
         "address": "Hamburg",
         "alternateName": "Terminal 1",
     }
-    assert flight["departureTime"] == "2023-12-30T18:05:00"
-    assert flight["arrivalTime"] == "2023-12-30T19:45:00"
+    assert flight["departureTime"] == "2023-12-30T18:05:00+01:00"
+    assert flight["arrivalTime"] == "2023-12-30T19:45:00+01:00"
     onward = out["af-CCCCCC-AF1380.reservation.json"]
     assert onward["reservationFor"]["flightNumber"] == "1380"
     assert onward["reservationFor"]["departureAirport"]["iataCode"] == "CDG"
@@ -91,8 +91,8 @@ def test_overnight_arrival_rolls_over_the_month(run_extractor):
                     "address": "Mumbai",
                     "alternateName": "Terminal 2",
                 },
-                "departureTime": "2023-09-30T22:30:00",
-                "arrivalTime": "2023-10-01T10:55:00",
+                "departureTime": "2023-09-30T22:30:00+02:00",
+                "arrivalTime": "2023-10-01T10:55:00+05:30",
             },
         }
     }

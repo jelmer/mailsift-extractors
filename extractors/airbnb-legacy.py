@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, normalize_unicode, read_message, strip_html
+from timezones import address_zones, localize
 
 CONFIRMATION_RE = re.compile(r"Confirmation Code:\s*([A-Z0-9]{5,12})\b", re.IGNORECASE)
 RECEIPT_RE = re.compile(r"^Receipt #\s*(\d+)$")
@@ -59,15 +60,20 @@ def parse_date(s: str) -> datetime:
     raise ValueError(f"unrecognised date {s!r}")
 
 
-def with_clock(date: datetime, line: str | None) -> str:
-    """Add the hour from "Check-in is anytime after 3PM" / "10AM"."""
+def with_clock(date: datetime, line: str | None, address: dict | None) -> str:
+    """Add the hour from "Check-in is anytime after 3PM" / "10AM".
+
+    The hour is local to the listing, which `address` places.
+    """
     m = CLOCK_RE.search(line or "")
     if not m:
         return date.strftime("%Y-%m-%d")
     hour = int(m.group(1)) % 12 + (12 if m.group(3).upper() == "PM" else 0)
-    return date.replace(hour=hour, minute=int(m.group(2) or 0)).strftime(
-        "%Y-%m-%dT%H:%M:%S"
-    )
+    # TODO(jelmer): address_zones doesn't know a region by its abbreviation
+    # ("NSW"), so such a listing stays floating.
+    return localize(
+        date.replace(hour=hour, minute=int(m.group(2) or 0)), address_zones(address)
+    ).isoformat()
 
 
 def address_from_lines(lines: list[str]) -> dict | None:
@@ -154,8 +160,8 @@ def confirmed(mail: Mail, lines: list[str]) -> dict:
     m = next(filter(None, (HELLO_RE.match(line) for line in lines)), None)
     return reservation(
         code=confirmation_code(lines),
-        checkin=with_clock(parse_date(lines[ci - 2]), lines[ci - 1]),
-        checkout=with_clock(parse_date(lines[co - 2]), lines[co - 1]),
+        checkin=with_clock(parse_date(lines[ci - 2]), lines[ci - 1], address),
+        checkout=with_clock(parse_date(lines[co - 2]), lines[co - 1], address),
         listing=lines[g + 1],
         address=address,
         guest=m.group(1) if m else None,
@@ -170,8 +176,8 @@ def shared_itinerary(text: list[str], guest: str | None) -> dict:
     )
     return reservation(
         code=text[text.index("Confirmation code") + 1],
-        checkin=with_clock(parse_date(first), None),
-        checkout=with_clock(parse_date(last), None),
+        checkin=with_clock(parse_date(first), None, None),
+        checkout=with_clock(parse_date(last), None, None),
         listing=text[rooms + 1],
         address=address_from_line(text[text.index("Address") + 1]),
         guest=guest,
@@ -197,7 +203,7 @@ def itinerary(mail: Mail, lines: list[str]) -> dict:
     co = next(i for i, line in enumerate(text) if line.startswith("* Check Out "))
     g = next(i for i, line in enumerate(text) if re.fullmatch(r"\* \d+ Guests?", line))
     # Listing name, host name, address.
-    listing, address = text[g + 1], text[g + 3]
+    listing, address = text[g + 1], address_from_line(text[g + 3])
 
     # The 2017-era HTML follows each date with the hours.
     def hours(label: str) -> str | None:
@@ -209,13 +215,13 @@ def itinerary(mail: Mail, lines: list[str]) -> dict:
     return reservation(
         code=confirmation_code(text),
         checkin=with_clock(
-            parse_date(text[ci][len("* Check In ") :]), hours("Check In")
+            parse_date(text[ci][len("* Check In ") :]), hours("Check In"), address
         ),
         checkout=with_clock(
-            parse_date(text[co][len("* Check Out ") :]), hours("Check Out")
+            parse_date(text[co][len("* Check Out ") :]), hours("Check Out"), address
         ),
         listing=listing,
-        address=address_from_line(address),
+        address=address,
         guest=guest,
     )
 

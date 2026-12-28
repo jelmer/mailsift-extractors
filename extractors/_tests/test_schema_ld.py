@@ -90,6 +90,26 @@ def test_datetime_in_a_date_field_is_canonicalised(run_extractor):
     assert for_["endDate"] == "2025-08-28T12:50:00"
 
 
+def test_naive_times_get_the_offset_of_their_place(run_extractor):
+    out = run_extractor("schema-ld", "schema-naive-datetimes.eml")
+    assert set(out) == {
+        "NAIVE-FLIGHT.reservation.json",
+        "NAIVE-HOTEL.reservation.json",
+        "NAIVE-EVENT.reservation.json",
+    }
+    flight = out["NAIVE-FLIGHT.reservation.json"]
+    assert flight["reservationFor"]["departureTime"] == "2025-12-01T13:30:00+01:00"
+    assert flight["reservationFor"]["arrivalTime"] == "2025-12-01T15:45:00-05:00"
+    # Nothing says where the booking was made.
+    assert flight["bookingTime"] == "2025-11-03T09:00:00"
+    hotel = out["NAIVE-HOTEL.reservation.json"]
+    assert hotel["checkinTime"] == "2025-12-01T15:00:00-07:00"
+    assert hotel["checkoutTime"] == "2025-12-03"
+    # The venue's country has several zones and its town isn't known.
+    event = out["NAIVE-EVENT.reservation.json"]
+    assert event["reservationFor"]["startDate"] == "2025-12-02T20:00:00"
+
+
 def test_numeric_reservation_number_becomes_a_string(run_extractor):
     out = run_extractor("schema-ld", "schema-numeric-reservation-number.eml")
     assert set(out) == {"1000000001.reservation.json"}

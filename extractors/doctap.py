@@ -27,6 +27,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 APPOINTMENT_RE = re.compile(r"Appointment:\s*\n?\s*(.+?)(?=\n\n|\nWhen:|$)", re.DOTALL)
 WHEN_RE = re.compile(
@@ -88,7 +89,8 @@ def main() -> int:
         "reservationFor": {
             "@type": "Event",
             "name": summary,
-            "startDate": start.strftime("%Y-%m-%dT%H:%M:%S"),
+            # DocTap only has clinics in the UK.
+            "startDate": localize(start, "Europe/London").isoformat(),
         },
     }
     if location:

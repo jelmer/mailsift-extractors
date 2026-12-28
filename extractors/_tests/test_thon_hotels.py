@@ -15,8 +15,8 @@ def test_confirmation_emits_reservation(run_extractor):
     res = out["thon-400000000.reservation.json"]
     assert res["@type"] == "LodgingReservation"
     assert res["reservationNumber"] == "thon-400000000"
-    assert res["checkinTime"] == "2026-01-30T12:00:00"
-    assert res["checkoutTime"] == "2026-02-01T13:00:00"
+    assert res["checkinTime"] == "2026-01-30T12:00:00+01:00"
+    assert res["checkoutTime"] == "2026-02-01T13:00:00+01:00"
     assert res["reservationFor"] == {
         "@type": "LodgingBusiness",
         "name": "Thon Hotel Brussels City Centre",
@@ -45,8 +45,8 @@ def test_norwegian_locale_variant(run_extractor):
     assert set(out) == {"thon-999999999.reservation.json"}
     r = out["thon-999999999.reservation.json"]
     assert r["reservationNumber"] == "thon-999999999"
-    assert r["checkinTime"] == "2025-01-31T12:00:00"
-    assert r["checkoutTime"] == "2025-02-02T13:00:00"
+    assert r["checkinTime"] == "2025-01-31T12:00:00+01:00"
+    assert r["checkoutTime"] == "2025-02-02T13:00:00+01:00"
     assert r["reservationFor"]["name"] == "Thon Hotel Brussels City Centre"
     assert r["totalPrice"] == {
         "@type": "PriceSpecification",
@@ -95,8 +95,8 @@ def test_2026_layout(run_extractor):
             },
             "@type": "LodgingReservation",
             "reservationNumber": "thon-400000002",
-            "checkinTime": "2047-01-29T15:00:00",
-            "checkoutTime": "2047-01-31T12:00:00",
+            "checkinTime": "2047-01-29T15:00:00+01:00",
+            "checkoutTime": "2047-01-31T12:00:00+01:00",
             "reservationFor": {
                 "@type": "LodgingBusiness",
                 "name": "Thon Hotel Eksempel",

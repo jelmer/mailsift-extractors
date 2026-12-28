@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 FLIGHT_RE = re.compile(r"^([A-Z0-9]{2}) ?(\d{1,4})$")
 DAY_RE = re.compile(r"^[A-Za-z]+, (\d{1,2}) ([A-Za-z]+)$")
@@ -122,6 +123,8 @@ def main() -> int:
         if arrives < departs:
             arrives += timedelta(days=1)
 
+        origin = airport(lines[departure])
+        destination = airport(lines[arrival])
         reservation: dict = {
             "@context": "https://schema.org",
             "@type": "FlightReservation",
@@ -135,10 +138,14 @@ def main() -> int:
                     "iataCode": flight.group(1),
                     "name": "WestJet",
                 },
-                "departureAirport": airport(lines[departure]),
-                "arrivalAirport": airport(lines[arrival]),
-                "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureAirport": origin,
+                "arrivalAirport": destination,
+                "departureTime": localize(
+                    departs, airport_zones(origin["iataCode"])
+                ).isoformat(),
+                "arrivalTime": localize(
+                    arrives, airport_zones(destination["iataCode"])
+                ).isoformat(),
             },
         }
         if len(tickets) == 1:

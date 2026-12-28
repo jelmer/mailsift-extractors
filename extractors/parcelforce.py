@@ -21,10 +21,12 @@ import json
 import re
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 # JD-prefixed tracking number, alphanumeric tail.
 TRACKING_RE = re.compile(r"\b(JD[A-Z0-9]{5,18})\b")
@@ -71,9 +73,17 @@ def main() -> int:
 
     if mail.date is None:
         return 0
-    day = mail.date.replace(tzinfo=None)
-    window_start = day.replace(hour=sh, minute=sm, second=0, microsecond=0)
-    window_end = day.replace(hour=eh, minute=em, second=0, microsecond=0)
+    # "Today" is the day the mail was sent, as the recipient saw it.
+    day = mail.date
+    if day.tzinfo is not None:
+        day = day.astimezone(ZoneInfo("Europe/London"))
+    day = day.replace(tzinfo=None)
+    window_start = localize(
+        day.replace(hour=sh, minute=sm, second=0, microsecond=0), "Europe/London"
+    )
+    window_end = localize(
+        day.replace(hour=eh, minute=em, second=0, microsecond=0), "Europe/London"
+    )
 
     parcel = {
         "@context": "https://schema.org",
@@ -86,8 +96,8 @@ def main() -> int:
             "name": "Parcelforce",
         },
         "merchant": {"@type": "Organization", "name": merchant},
-        "expectedArrivalFrom": window_start.strftime("%Y-%m-%dT%H:%M:%S"),
-        "expectedArrivalUntil": window_end.strftime("%Y-%m-%dT%H:%M:%S"),
+        "expectedArrivalFrom": window_start.isoformat(),
+        "expectedArrivalUntil": window_end.isoformat(),
     }
 
     Path(f"parcelforce-{tracking}.parcel.json").write_text(

@@ -21,8 +21,8 @@ def test_reservation_takes_times_from_the_policy_lines(run_extractor):
         },
         "@type": "LodgingReservation",
         "reservationNumber": "accor-AAAAAAAA",
-        "checkinTime": "2023-12-01T15:00:00",
-        "checkoutTime": "2023-12-03T12:00:00",
+        "checkinTime": "2023-12-01T15:00:00+00:00",
+        "checkoutTime": "2023-12-03T12:00:00+00:00",
         "reservationFor": {
             "@type": "LodgingBusiness",
             "name": "ibis budget Alphaville",
@@ -66,8 +66,8 @@ def test_modification_replaces_the_booking(run_extractor):
             },
             "@type": "LodgingReservation",
             "reservationNumber": "accor-YYYYYYYY",
-            "checkinTime": "2046-12-07T15:00:00",
-            "checkoutTime": "2046-12-08T12:00:00",
+            "checkinTime": "2046-12-07T15:00:00+00:00",
+            "checkoutTime": "2046-12-08T12:00:00+00:00",
             "reservationFor": {
                 "@type": "LodgingBusiness",
                 "name": "ibis budget Exampleton",

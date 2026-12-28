@@ -29,6 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 STATUSES = {
     "confirmed": "https://schema.org/ReservationConfirmed",
@@ -87,8 +88,8 @@ def parse_flight(day: date, block: list[str]) -> tuple[dict, str]:
         "airline": {"@type": "Airline", "name": airline.group(1)},
         "departureAirport": {"@type": "Airport", "iataCode": route.group(1)},
         "arrivalAirport": {"@type": "Airport", "iataCode": route.group(2)},
-        "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-        "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+        "departureTime": localize(departs, airport_zones(route.group(1))).isoformat(),
+        "arrivalTime": localize(arrives, airport_zones(route.group(2))).isoformat(),
     }
     return segment, status
 
@@ -105,7 +106,7 @@ def main() -> int:
     locator = after(lines, "Agency Record Locator:")
     passengers = after(lines, "Passengers:")
 
-    # TODO: read hotel and car blocks too; no itinerary seen so far has one.
+    # TODO(jelmer): read hotel and car blocks too; no itinerary seen so far has one.
     starts = [i for i, line in enumerate(lines) if ROUTE_RE.match(line)]
     if not starts:
         raise ValueError(f"itinerary {locator} lists no flights")

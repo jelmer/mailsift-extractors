@@ -28,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize
 
 TRACKING_RE = re.compile(r"\b(JJD\d{10,})\b")
 COLLECTED_RE = re.compile(r"Collection date\s+(\d{2}/\d{2}/\d{4} \d{2}:\d{2})")
@@ -76,7 +77,10 @@ def main() -> int:
         collected_m = COLLECTED_RE.search(text)
         if collected_m:
             collected = datetime.strptime(collected_m.group(1), "%d/%m/%Y %H:%M")
-            parcel["actualDeliveryTime"] = collected.strftime("%Y-%m-%dT%H:%M:%S")
+            # inpost.co.uk lockers are all in the UK.
+            parcel["actualDeliveryTime"] = localize(
+                collected, "Europe/London"
+            ).isoformat()
 
     Path(f"inpost-{tracking}.parcel.json").write_text(
         json.dumps(parcel, ensure_ascii=False), encoding="utf-8"

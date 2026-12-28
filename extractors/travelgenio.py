@@ -39,6 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 BOOKING_CODE_RE = re.compile(r"Uw ?reserveringscode is (?P<code>[A-Z0-9]{5,8})\.")
 BOOKING_SEGMENT_RE = re.compile(
@@ -89,6 +90,14 @@ def airport(
     return out
 
 
+def localized(when: datetime, place: dict) -> str:
+    """`when` at the Airport `place`, with its UTC offset if that is known."""
+    zones = airport_zones(
+        place["iataCode"], name=place["name"], hint=place.get("address")
+    )
+    return localize(when, zones).isoformat()
+
+
 def flight(code: str, number: str, airline: str) -> dict:
     return {
         "@type": "Flight",
@@ -127,16 +136,16 @@ def booking_reservations(text: str) -> tuple[str, list[dict]] | None:
         reservation_for = flight(
             seg.group("code"), seg.group("number"), seg.group("airline")
         )
+        origin = airport(seg.group("dep"), seg.group("dep_name"), seg.group("dep_city"))
+        destination = airport(
+            seg.group("arr"), seg.group("arr_name"), seg.group("arr_city")
+        )
         reservation_for.update(
             {
-                "departureAirport": airport(
-                    seg.group("dep"), seg.group("dep_name"), seg.group("dep_city")
-                ),
-                "arrivalAirport": airport(
-                    seg.group("arr"), seg.group("arr_name"), seg.group("arr_city")
-                ),
-                "departureTime": departure.isoformat(),
-                "arrivalTime": arrival.isoformat(),
+                "departureAirport": origin,
+                "arrivalAirport": destination,
+                "departureTime": localized(departure, origin),
+                "arrivalTime": localized(arrival, destination),
             }
         )
         reservation: dict = {"reservationFor": reservation_for}
@@ -172,22 +181,28 @@ def eticket_reservations(text: str, html: str) -> tuple[str, list[dict]] | None:
         reservation_for = flight(
             seg.group("code"), seg.group("number"), seg.group("airline")
         )
+        origin = airport(
+            dep.group("iata"),
+            dep.group("name"),
+            dep.group("city"),
+            dep.group("terminal"),
+        )
+        destination = airport(
+            arr.group("iata"),
+            arr.group("name"),
+            arr.group("city"),
+            arr.group("terminal"),
+        )
         reservation_for.update(
             {
-                "departureAirport": airport(
-                    dep.group("iata"),
-                    dep.group("name"),
-                    dep.group("city"),
-                    dep.group("terminal"),
+                "departureAirport": origin,
+                "arrivalAirport": destination,
+                "departureTime": localized(
+                    datetime.fromisoformat(times[2 * i]), origin
                 ),
-                "arrivalAirport": airport(
-                    arr.group("iata"),
-                    arr.group("name"),
-                    arr.group("city"),
-                    arr.group("terminal"),
+                "arrivalTime": localized(
+                    datetime.fromisoformat(times[2 * i + 1]), destination
                 ),
-                "departureTime": times[2 * i],
-                "arrivalTime": times[2 * i + 1],
                 "pending:cabinClass": seg.group("cabin"),
                 "pending:bookingClass": seg.group("booking_class"),
             }

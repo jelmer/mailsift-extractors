@@ -40,8 +40,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
-# TODO: extend as more Bravofly airport spellings turn up; unknown
+# TODO(jelmer): extend as more Bravofly airport spellings turn up; unknown
 # names are emitted without an `iataCode`.
 AIRPORTS = {
     "Frankfurt Int.": "FRA",
@@ -102,6 +103,8 @@ def _legs(lines: list[str]) -> list[tuple[str, dict]]:
         arr_dt = datetime.strptime(f"{day} {arr_m.group('time')}", "%d/%m/%Y %H:%M")
         if arr_dt < dep_dt:
             arr_dt += timedelta(days=1)
+        dep_place = dep_m.group("place")
+        arr_place = arr_m.group("place")
         legs.append(
             (
                 pnr,
@@ -113,10 +116,14 @@ def _legs(lines: list[str]) -> list[tuple[str, dict]]:
                         "iataCode": flight_m.group("airline"),
                         "name": airline,
                     },
-                    "departureAirport": _airport(dep_m.group("place")),
-                    "arrivalAirport": _airport(arr_m.group("place")),
-                    "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-                    "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+                    "departureAirport": _airport(dep_place),
+                    "arrivalAirport": _airport(arr_place),
+                    "departureTime": localize(
+                        dep_dt, airport_zones(AIRPORTS.get(dep_place), name=dep_place)
+                    ).isoformat(),
+                    "arrivalTime": localize(
+                        arr_dt, airport_zones(AIRPORTS.get(arr_place), name=arr_place)
+                    ).isoformat(),
                     "pending:cabinClass": cabin,
                 },
             )

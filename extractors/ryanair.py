@@ -44,6 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 RESERVATION_RE = re.compile(r"^Reservation:\s*\n\s*([A-Z0-9]{5,8})\s*$", re.MULTILINE)
 FLIGHT_RE = re.compile(r"^To\s+.+?\s+([A-Z]{2}\d{1,4})\s*$", re.MULTILINE)
@@ -195,20 +196,26 @@ def main() -> int:
         reference, legs = legacy
         if not legs:
             raise ValueError(f"itinerary {reference} lists no flights we can read")
-        # TODO: read the totals of the pre-2019 layouts as well.
+        # TODO(jelmer): read the totals of the pre-2019 layouts as well.
         total = None
     if not legs:
         return 0
 
     for index, leg in enumerate(legs):
+        # TODO(jelmer): a leg without airport codes still names its origin and
+        # destination; look the zone up by those names.
         flight: dict = {
             "@type": "Flight",
             "airline": {"@type": "Airline", "name": "Ryanair", "iataCode": "FR"},
             "flightNumber": leg["flight"],
-            "departureTime": leg["departs"].strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(
+                leg["departs"], airport_zones(leg.get("origin"))
+            ).isoformat(),
         }
         if "arrives" in leg:
-            flight["arrivalTime"] = leg["arrives"].strftime("%Y-%m-%dT%H:%M:%S")
+            flight["arrivalTime"] = localize(
+                leg["arrives"], airport_zones(leg.get("destination"))
+            ).isoformat()
         if "origin" in leg:
             flight["departureAirport"] = {
                 "@type": "Airport",

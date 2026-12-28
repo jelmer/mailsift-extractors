@@ -30,8 +30,8 @@ def test_eticket_dates_flights_from_the_issue_date(run_extractor):
                 "flightNumber": "127",
                 "departureAirport": {"@type": "Airport", "iataCode": "MAN"},
                 "arrivalAirport": {"@type": "Airport", "iataCode": "ATL"},
-                "departureTime": "2044-10-26T21:55:00",
-                "arrivalTime": "2044-10-27T10:45:00",
+                "departureTime": "2044-10-26T21:55:00+01:00",
+                "arrivalTime": "2044-10-27T10:45:00-04:00",
                 "pending:cabinClass": "Economy",
                 "pending:bookingClass": "V",
             }
@@ -41,8 +41,8 @@ def test_eticket_dates_flights_from_the_issue_date(run_extractor):
                 "flightNumber": "128",
                 "departureAirport": {"@type": "Airport", "iataCode": "ATL"},
                 "arrivalAirport": {"@type": "Airport", "iataCode": "MAN"},
-                "departureTime": "2044-11-09T14:00:00",
-                "arrivalTime": "2044-11-09T17:55:00",
+                "departureTime": "2044-11-09T14:00:00-05:00",
+                "arrivalTime": "2044-11-09T17:55:00+00:00",
                 "pending:cabinClass": "Upper Class",
                 "pending:bookingClass": "G",
             }

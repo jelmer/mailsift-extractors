@@ -34,7 +34,7 @@ def test_invoice_emits_bill_and_calendar_event(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "NS auto-debit (€4.55)",
-            "startDate": "2024-12-05T00:00:00",
-            "endDate": "2024-12-05T23:59:00",
+            "startDate": "2024-12-05T00:00:00+01:00",
+            "endDate": "2024-12-05T23:59:00+01:00",
         },
     }

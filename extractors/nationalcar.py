@@ -49,6 +49,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 CONFIRMATION_RE = re.compile(r"confirmation number is:?\s*(\d{6,})", re.IGNORECASE)
 SUBJECT_RE = re.compile(r"National Reservation Confirmation\s+(\d{6,})", re.IGNORECASE)
@@ -57,6 +58,9 @@ WHEN_RE = re.compile(
     r"^([A-Za-z]+)\s+(\d{1,2}),\s*(\d{4})\s+(\d{1,2}):(\d{2})\s*([AP]M)$",
     re.IGNORECASE,
 )
+AIRPORT_RE = re.compile(r"\b(?:airport|arpt|apt)\b", re.IGNORECASE)
+# `Example Intl Airport (EXA)`
+BRANCH_CODE_RE = re.compile(r"^(.+?)\s*\(([A-Z]{3})\)$")
 
 MONTHS = {
     m.lower(): i
@@ -78,6 +82,17 @@ MONTHS = {
         start=1,
     )
 }
+
+
+def branch_zones(branch: str | None) -> frozenset[str]:
+    """The zones a branch could be in, if it is an airport."""
+    # TODO(jelmer): place branches that are not at an airport.
+    if not branch or not AIRPORT_RE.search(branch):
+        return frozenset()
+    m = BRANCH_CODE_RE.match(branch)
+    if m is None:
+        return airport_zones(name=branch)
+    return airport_zones(m[2], name=m[1])
 
 
 def parse_when(value: str) -> datetime | None:
@@ -185,10 +200,12 @@ def main() -> int:
         "@type": "RentalCarReservation",
         "reservationNumber": confirmation,
         "provider": {"@type": "Organization", "name": "National Car Rental"},
-        "pickupTime": pickup_at.strftime("%Y-%m-%dT%H:%M:%S"),
+        "pickupTime": localize(pickup_at, branch_zones(pickup_branch)).isoformat(),
     }
     if dropoff_at is not None:
-        reservation["dropoffTime"] = dropoff_at.strftime("%Y-%m-%dT%H:%M:%S")
+        reservation["dropoffTime"] = localize(
+            dropoff_at, branch_zones(dropoff_branch)
+        ).isoformat()
     if pickup_branch:
         reservation["pickupLocation"] = {"@type": "Place", "name": pickup_branch}
     if dropoff_branch:

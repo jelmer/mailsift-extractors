@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import address_zones, localize
 
 SUBJECT_HOTEL_RE = re.compile(
     r"(?:Thanks!?|booking)\s*Your booking is confirmed at\s+(.+)$", re.IGNORECASE
@@ -202,11 +203,12 @@ def main() -> int:
         ]
         location = value_after(lines, hotel)
 
+    zones = address_zones(location)
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "LodgingReservation",
-        "checkinTime": checkin.strftime("%Y-%m-%dT%H:%M:%S"),
-        "checkoutTime": checkout.strftime("%Y-%m-%dT%H:%M:%S"),
+        "checkinTime": localize(checkin, zones).isoformat(),
+        "checkoutTime": localize(checkout, zones).isoformat(),
         "reservationFor": {
             "@type": "LodgingBusiness",
             "name": hotel,

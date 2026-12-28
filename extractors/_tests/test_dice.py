@@ -12,7 +12,7 @@ def test_purchase_confirmation_becomes_event_reservation(run_extractor):
         "reservationFor": {
             "@type": "Event",
             "name": "Example Band // Support (Co-Headline)",
-            "startDate": "2024-03-14T19:00:00",
+            "startDate": "2024-03-14T19:00:00+00:00",
             "location": {
                 "@type": "Place",
                 "name": "The Example Venue",

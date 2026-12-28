@@ -42,6 +42,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 STATUSES = {
     "confirmed": "https://schema.org/ReservationConfirmed",
@@ -98,8 +99,12 @@ def parse_flight(lines: list[str], i: int) -> tuple[dict, str]:
         },
         "departureAirport": {"@type": "Airport", "iataCode": origin.group(1)},
         "arrivalAirport": {"@type": "Airport", "iataCode": destination.group(1)},
-        "departureTime": departs.strftime("%Y-%m-%dT%H:%M:%S"),
-        "arrivalTime": arrives.strftime("%Y-%m-%dT%H:%M:%S"),
+        "departureTime": localize(
+            departs, airport_zones(origin.group(1), name=lines[dep])
+        ).isoformat(),
+        "arrivalTime": localize(
+            arrives, airport_zones(destination.group(1), name=lines[arr])
+        ).isoformat(),
     }
     return segment, status_of(lines[value_after(lines, arr, "Booking status")])
 

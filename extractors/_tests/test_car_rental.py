@@ -37,8 +37,8 @@ def test_hertz_labels_before_times(run_extractor):
             "@type": "RentalCarReservation",
             "reservationNumber": "G0000000001",
             "provider": {"@type": "Organization", "name": "Hertz"},
-            "pickupTime": "2044-01-14T23:30:00",
-            "dropoffTime": "2044-01-17T16:00:00",
+            "pickupTime": "2044-01-14T23:30:00+01:00",
+            "dropoffTime": "2044-01-17T16:00:00+01:00",
             "pickupLocation": {
                 "@type": "Place",
                 "name": "Tromso Airport",
@@ -136,8 +136,8 @@ def national(pickup: str, dropoff: str, branch: str, car: str) -> dict:
 def test_national_booked_through_a_partner_site(run_extractor):
     out = run_extractor("nationalcar", "nationalcar-partnerbookingkit.eml")
     assert out == national(
-        "2045-10-12T10:30:00",
-        "2045-10-18T10:30:00",
+        "2045-10-12T10:30:00-06:00",
+        "2045-10-18T10:30:00-06:00",
         "Denver International Airport",
         "Compact Nissan Versa",
     )
@@ -147,8 +147,8 @@ def test_national_modified_reservation(run_extractor):
     # Same confirmation number as the booking, so it replaces it.
     out = run_extractor("nationalcar", "nationalcar-modified.eml")
     assert out == national(
-        "2045-10-11T10:30:00",
-        "2045-10-18T10:30:00",
+        "2045-10-11T10:30:00-06:00",
+        "2045-10-18T10:30:00-06:00",
         "DENVER INTL ARPT (DEN)",
         "Midsize Hyundai Elantra",
     )
@@ -157,8 +157,8 @@ def test_national_modified_reservation(run_extractor):
 def test_national_modified_reservation_short_weekday(run_extractor):
     out = run_extractor("nationalcar", "nationalcar-modified-short-weekday.eml")
     assert out == national(
-        "2045-10-11T10:30:00",
-        "2045-10-18T10:30:00",
+        "2045-10-11T10:30:00-06:00",
+        "2045-10-18T10:30:00-06:00",
         "DENVER INTL ARPT (DEN)",
         "Midsize Hyundai Elantra",
     )

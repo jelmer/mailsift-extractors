@@ -41,6 +41,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, normalize_unicode, read_message, strip_html
+from timezones import airport_zones, localize
 
 _PENDING_CONTEXT = {
     "@vocab": "https://schema.org/",
@@ -110,6 +111,15 @@ def _airport(
     return airport
 
 
+def _zones(airport: dict) -> frozenset[str]:
+    """The zones the airport built by `_airport()` could be in."""
+    city = airport.get("address", {}).get("addressLocality")
+    name = airport.get("name")
+    return airport_zones(
+        airport.get("iataCode"), name=name or city, hint=city if name else None
+    )
+
+
 def _person(name: str) -> dict:
     return {"@type": "Person", "name": name}
 
@@ -134,7 +144,7 @@ def _reservation(
     }
     if passengers:
         reservation["underName"] = _under_name(passengers)
-    # TODO: with several passengers there's no way to attach each
+    # TODO(jelmer): with several passengers there's no way to attach each
     # ticket number to its own Person in this shape, so it's dropped.
     if len(tickets) == 1:
         reservation["ticketNumber"] = tickets[0]
@@ -227,12 +237,12 @@ def _klm_date(code: str, after: date) -> date:
     return _year_for(_MONTH_CODES[m.group(2)], int(m.group(1)), after)
 
 
-def _at(day: date, time: str) -> str:
+def _at(day: date, time: str, airport: dict) -> str:
     m = _TIME_RE.match(time)
     if m is None:
         raise ValueError(f"unrecognised time {time!r}")
     dt = datetime(day.year, day.month, day.day, int(m.group(1)), int(m.group(2)))
-    return dt.strftime("%Y-%m-%dT%H:%M:%S")
+    return localize(dt, _zones(airport)).isoformat()
 
 
 def _klm_eticket(mail: Mail, sent: date) -> Iterator[tuple[str, dict]]:
@@ -273,14 +283,16 @@ def _klm_eticket(mail: Mail, sent: date) -> Iterator[tuple[str, dict]]:
         dep_day = _klm_date(row[0], previous)
         arr_day = _klm_date(row[4], dep_day)
         previous = dep_day
+        dep_airport = _airport(iata=times[2], city=row[2].title())
+        arr_airport = _airport(iata=times[3], city=row[3].title())
         flight = {
             "@type": "Flight",
             "flightNumber": number,
             "airline": _airline(carrier),
-            "departureAirport": _airport(iata=times[2], city=row[2].title()),
-            "arrivalAirport": _airport(iata=times[3], city=row[3].title()),
-            "departureTime": _at(dep_day, times[0]),
-            "arrivalTime": _at(arr_day, times[4]),
+            "departureAirport": dep_airport,
+            "arrivalAirport": arr_airport,
+            "departureTime": _at(dep_day, times[0], dep_airport),
+            "arrivalTime": _at(arr_day, times[4], arr_airport),
             "pending:bookingClass": row[5],
         }
         yield (
@@ -328,7 +340,7 @@ def _itinerary(mail: Mail, sent: date) -> Iterator[tuple[str, dict]]:
     booking = _value_after(lines, "Booking ref:")
     if booking is None:
         return
-    # TODO: only seen with one traveller; check how further travellers
+    # TODO(jelmer): only seen with one traveller; check how further travellers
     # are listed before reading more than the first.
     traveler = _value_after(lines, "Traveler")
     passengers = [traveler] if traveler else []
@@ -364,8 +376,8 @@ def _itinerary(mail: Mail, sent: date) -> Iterator[tuple[str, dict]]:
             "airline": _airline(carrier, fm.group(1)),
             "departureAirport": dep_airport,
             "arrivalAirport": arr_airport,
-            "departureTime": dep.strftime("%Y-%m-%dT%H:%M:%S"),
-            "arrivalTime": arr.strftime("%Y-%m-%dT%H:%M:%S"),
+            "departureTime": localize(dep, _zones(dep_airport)).isoformat(),
+            "arrivalTime": localize(arr, _zones(arr_airport)).isoformat(),
         }
         # The details list runs until the next flight or date heading.
         for k in range(j + 3, len(lines) - 1):
@@ -415,14 +427,16 @@ def _finnair_confirmation(mail: Mail, sent: date) -> Iterator[tuple[str, dict]]:
         departs, arrives = fm.group(4).zfill(5), fm.group(5).zfill(5)
         arr_day = dep_day + timedelta(days=1 if arrives < departs else 0)
         carrier, number = fm.group(1), fm.group(2)
+        dep_airport = _airport(city=_TERMINAL_RE.sub("", route.group(1)))
+        arr_airport = _airport(city=_TERMINAL_RE.sub("", route.group(2)))
         flight: dict = {
             "@type": "Flight",
             "flightNumber": number,
             "airline": _airline(carrier),
-            "departureAirport": _airport(city=_TERMINAL_RE.sub("", route.group(1))),
-            "arrivalAirport": _airport(city=_TERMINAL_RE.sub("", route.group(2))),
-            "departureTime": _at(dep_day, departs),
-            "arrivalTime": _at(arr_day, arrives),
+            "departureAirport": dep_airport,
+            "arrivalAirport": arr_airport,
+            "departureTime": _at(dep_day, departs, dep_airport),
+            "arrivalTime": _at(arr_day, arrives, arr_airport),
             "pending:bookingClass": fm.group(3),
         }
         if cm := _FINNAIR_CABIN_RE.match(lines[i + 3] if i + 3 < len(lines) else ""):
@@ -430,7 +444,7 @@ def _finnair_confirmation(mail: Mail, sent: date) -> Iterator[tuple[str, dict]]:
         reservation = _reservation(booking, flight, passengers, [])
         # Seats are listed as `AY2918 12A` per flight. With several
         # passengers the list doesn't say whose seat is whose.
-        # TODO: attach seats when there is more than one passenger.
+        # TODO(jelmer): attach seats when there is more than one passenger.
         seat_re = re.compile(rf"^{carrier}{number} (\d{{1,3}}[A-K])$")
         seats = [m.group(1) for m in map(seat_re.match, lines) if m is not None]
         if len(passengers) == 1 and len(seats) == 1:

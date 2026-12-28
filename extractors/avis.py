@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 # `Fri Jul 08, 2016 at 12:00 PM`
 WHEN_RE = re.compile(
@@ -41,6 +42,9 @@ WHEN_RE = re.compile(
 )
 CONFIRMATION_RE = re.compile(r"^[A-Z0-9]{8,}$")
 AMOUNT_RE = re.compile(r"^[^\d]{0,3}([\d,]+\.\d{2})$")
+AIRPORT_RE = re.compile(r"\b(?:airport|arpt|apt)\b", re.IGNORECASE)
+# `Example Intl Airport,EXA`
+BRANCH_CODE_RE = re.compile(r"^(.+),\s*([A-Z]{3})$")
 
 MONTHS = {
     m: i
@@ -69,6 +73,21 @@ def value_after(lines: list[str], label: str) -> str | None:
         if line.rstrip(":").strip().lower() == label.lower():
             return lines[i + 1].strip()
     return None
+
+
+def branch_zones(branch: str | None) -> frozenset[str]:
+    """The zones a branch could be in, if it is an airport.
+
+    Every branch has a three-character code; only an airport's is its
+    IATA code.
+    """
+    # TODO(jelmer): place branches that are not at an airport.
+    if not branch or not AIRPORT_RE.search(branch):
+        return frozenset()
+    m = BRANCH_CODE_RE.match(branch)
+    if m is None:
+        return airport_zones(name=branch)
+    return airport_zones(m[2], name=m[1])
 
 
 def parse_when(value: str | None) -> datetime | None:
@@ -110,20 +129,23 @@ def main() -> int:
         return 0
     dropoff_at = parse_when(value_after(lines, "Drop off"))
 
+    pickup_branch = value_after(lines, "Pick Up Location")
+    dropoff_branch = value_after(lines, "Drop Off Location")
+
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "RentalCarReservation",
         "reservationNumber": confirmation,
         "provider": {"@type": "Organization", "name": "Avis"},
-        "pickupTime": pickup_at.strftime("%Y-%m-%dT%H:%M:%S"),
+        "pickupTime": localize(pickup_at, branch_zones(pickup_branch)).isoformat(),
     }
     if dropoff_at is not None:
-        reservation["dropoffTime"] = dropoff_at.strftime("%Y-%m-%dT%H:%M:%S")
+        reservation["dropoffTime"] = localize(
+            dropoff_at, branch_zones(dropoff_branch)
+        ).isoformat()
 
-    pickup_branch = value_after(lines, "Pick Up Location")
     if pickup_branch:
         reservation["pickupLocation"] = {"@type": "Place", "name": pickup_branch}
-    dropoff_branch = value_after(lines, "Drop Off Location")
     if dropoff_branch:
         reservation["dropoffLocation"] = {"@type": "Place", "name": dropoff_branch}
 

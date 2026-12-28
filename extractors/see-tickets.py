@@ -24,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 BOOKING_REF_RE = re.compile(r"BOOKING REFERENCE\s+(\d{4,})")
 SUBJECT_REF_RE = re.compile(r"(\d{5,})\s*$")
@@ -96,6 +97,18 @@ def parse_start(line: str) -> datetime | None:
         )
     except ValueError:
         return None
+
+
+def venue_zones(venue: str) -> frozenset[str]:
+    """The zone of a venue written `<name>, <town>`, if the town is British.
+
+    seetickets.com is the British site but sells some events abroad, and
+    the mail names no country. So the town has to be one known to be in
+    the UK, which here means one with an airport.
+    """
+    # TODO(jelmer): place venues in British towns without an airport.
+    town = venue.rpartition(",")[2]
+    return airport_zones(name=town, hint="GB")
 
 
 def artist_and_venue(subject: str | None) -> tuple[str | None, str | None]:
@@ -199,6 +212,8 @@ def main() -> int:
     if (m := DOORS_RE.search(text)) is not None:
         doors_dt = start_dt.replace(hour=int(m.group(1)), minute=int(m.group(2)))
 
+    zones = venue_zones(venue)
+
     reservation: dict = {
         "@context": "https://schema.org",
         "@type": "EventReservation",
@@ -206,7 +221,7 @@ def main() -> int:
         "reservationFor": {
             "@type": "Event",
             "name": event_name,
-            "startDate": start_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+            "startDate": localize(start_dt, zones).isoformat(),
             "location": {
                 "@type": "Place",
                 "name": venue,
@@ -215,9 +230,9 @@ def main() -> int:
         "provider": {"@type": "Organization", "name": "See Tickets"},
     }
     if doors_dt is not None:
-        reservation["reservationFor"]["doorTime"] = doors_dt.strftime(
-            "%Y-%m-%dT%H:%M:%S"
-        )
+        reservation["reservationFor"]["doorTime"] = localize(
+            doors_dt, zones
+        ).isoformat()
 
     slug = slugify(booking, fallback="see-tickets")
     Path(f"see-tickets-{slug}.reservation.json").write_text(

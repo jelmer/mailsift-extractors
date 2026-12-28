@@ -15,8 +15,8 @@ def test_itinerary_carries_iata_codes_and_the_receipt_total(run_extractor):
             "@type": "Flight",
             "airline": {"@type": "Airline", "name": "Ryanair", "iataCode": "FR"},
             "flightNumber": "FR1234",
-            "departureTime": "2020-01-06T22:15:00",
-            "arrivalTime": "2020-01-06T23:10:00",
+            "departureTime": "2020-01-06T22:15:00-10:00",
+            "arrivalTime": "2020-01-06T23:10:00-06:00",
             "departureAirport": {"@type": "Airport", "iataCode": "AAA"},
             "arrivalAirport": {"@type": "Airport", "iataCode": "BBB"},
         },
@@ -57,13 +57,21 @@ def test_2018_layout_splits_the_return_flights(run_extractor):
         "ryanair-cccccc-1.reservation.json": booking(
             "CCCCCC",
             flight(
-                "FR4321", "BRS", "ORK", "2046-04-16T18:30:00", "2046-04-16T19:55:00"
+                "FR4321",
+                "BRS",
+                "ORK",
+                "2046-04-16T18:30:00+01:00",
+                "2046-04-16T19:55:00+01:00",
             ),
         ),
         "ryanair-cccccc-2.reservation.json": booking(
             "CCCCCC",
             flight(
-                "FR4322", "ORK", "BRS", "2046-04-23T20:20:00", "2046-04-23T21:40:00"
+                "FR4322",
+                "ORK",
+                "BRS",
+                "2046-04-23T20:20:00+01:00",
+                "2046-04-23T21:40:00+01:00",
             ),
         ),
     }
@@ -75,7 +83,11 @@ def test_2015_layout(run_extractor):
         "ryanair-bbbbbb.reservation.json": booking(
             "BBBBBB",
             flight(
-                "FR1022", "GDN", "DUB", "2043-01-26T21:45:00", "2043-01-26T23:15:00"
+                "FR1022",
+                "GDN",
+                "DUB",
+                "2043-01-26T21:45:00+01:00",
+                "2043-01-26T23:15:00+00:00",
             ),
         ),
     }
@@ -88,7 +100,11 @@ def test_2011_layout(run_extractor):
         "ryanair-aaaaaa.reservation.json": booking(
             "AAAAAA",
             flight(
-                "FR3124", "FAO", "BRE", "2039-05-30T16:45:00", "2039-05-30T19:50:00"
+                "FR3124",
+                "FAO",
+                "BRE",
+                "2039-05-30T16:45:00+01:00",
+                "2039-05-30T19:50:00+02:00",
             ),
         ),
     }

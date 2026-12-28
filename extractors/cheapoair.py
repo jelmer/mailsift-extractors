@@ -47,6 +47,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 LOGO_RE = re.compile(
     r"<img\b[^>]*\bsrc=['\"][^'\"]*/I/AI/(?P<code>[A-Z0-9]{2})\.gif['\"][^>]*>",
@@ -173,8 +174,12 @@ def _segments(lines: list[str]) -> list[dict]:
                             "addressLocality": arr_city,
                         },
                     },
-                    "departureTime": dep.strftime("%Y-%m-%dT%H:%M:%S"),
-                    "arrivalTime": arr.strftime("%Y-%m-%dT%H:%M:%S"),
+                    "departureTime": localize(
+                        dep, airport_zones(dep_iata, name=dep_city)
+                    ).isoformat(),
+                    "arrivalTime": localize(
+                        arr, airport_zones(arr_iata, name=arr_city)
+                    ).isoformat(),
                 },
             }
         )

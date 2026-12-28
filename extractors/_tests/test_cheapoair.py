@@ -27,8 +27,8 @@ EXPECTED = {
             "iataCode": "LPB",
             "address": {"@type": "PostalAddress", "addressLocality": "La Paz"},
         },
-        "departureTime": "2015-01-03T10:35:00",
-        "arrivalTime": "2015-01-03T12:35:00",
+        "departureTime": "2015-01-03T10:35:00-05:00",
+        "arrivalTime": "2015-01-03T12:35:00-04:00",
     },
 }
 

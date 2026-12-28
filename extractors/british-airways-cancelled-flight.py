@@ -31,6 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import Mail, read_message, strip_html
+from timezones import airport_zones, localize
 
 SUBJECT_RE = re.compile(r"^Your (BA ?\d{1,4}) flight to .+ has been cancelled$")
 BOOKING_RE = re.compile(r"Booking Reference:\s*([A-Z0-9]{5,8})\b")
@@ -75,8 +76,8 @@ def parse_flight(block: str) -> tuple[str, dict]:
         },
         "departureAirport": airport(dep_place, dep_term),
         "arrivalAirport": airport(arr_place, arr_term),
-        "departureTime": parse_dt(dep_date, times[0]),
-        "arrivalTime": parse_dt(arr_date, times[1]),
+        "departureTime": parse_dt(dep_date, times[0], dep_place),
+        "arrivalTime": parse_dt(arr_date, times[1], arr_place),
     }
     cabin = CABIN_RE.search(block)
     if cabin and (name := strip_html(cabin.group(1))):
@@ -84,9 +85,9 @@ def parse_flight(block: str) -> tuple[str, dict]:
     return code, flight
 
 
-def parse_dt(date_str: str, time_str: str) -> str:
+def parse_dt(date_str: str, time_str: str, place: str) -> str:
     dt = datetime.strptime(f"{date_str} {time_str}", "%d %b %Y %H:%M")
-    return dt.strftime("%Y-%m-%dT%H:%M:%S")
+    return localize(dt, airport_zones(name=place)).isoformat()
 
 
 def section(html: str, start: str, end: str) -> str:

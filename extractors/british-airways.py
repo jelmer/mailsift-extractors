@@ -67,6 +67,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import decode_char_refs, normalize_unicode, read_message
+from timezones import airport_zones, localize
 
 BOOKING_RE = re.compile(
     r"(?:British Airways )?booking reference(?: is)?:?\s*([A-Z0-9]{5,8})",
@@ -152,6 +153,17 @@ def airport_from_phrase(phrase: str) -> dict:
     if terminal:
         out["alternateName"] = terminal
     return out
+
+
+def airport_zone(airport: dict) -> frozenset[str]:
+    """The zones of an airport from `airport_from_phrase`."""
+    name = airport["name"]
+    city = airport.get("address")
+    if city is None:
+        return airport_zones(name=name)
+    # The airport's name alone may be another place's ("City"), so it
+    # has to match together with the city.
+    return airport_zones(name=f"{name} {city}") or airport_zones(name=city)
 
 
 def parse_modern_segments(text: str) -> list[tuple]:
@@ -285,6 +297,8 @@ def parse_legacy_segments(text: str) -> list[tuple]:
 def reservation_for(booking_code: str, segment: tuple) -> dict:
     """Turn a parsed segment into a `FlightReservation`."""
     flight_no, dep_dt, arr_dt, dep_phrase, arr_phrase, cabin = segment
+    dep_airport = airport_from_phrase(dep_phrase)
+    arr_airport = airport_from_phrase(arr_phrase)
     flight: dict = {
         "@type": "Flight",
         "flightNumber": flight_no[2:].lstrip("0") or "0",
@@ -293,10 +307,10 @@ def reservation_for(booking_code: str, segment: tuple) -> dict:
             "iataCode": "BA",
             "name": "British Airways",
         },
-        "departureAirport": airport_from_phrase(dep_phrase),
-        "arrivalAirport": airport_from_phrase(arr_phrase),
-        "departureTime": dep_dt.strftime("%Y-%m-%dT%H:%M:%S"),
-        "arrivalTime": arr_dt.strftime("%Y-%m-%dT%H:%M:%S"),
+        "departureAirport": dep_airport,
+        "arrivalAirport": arr_airport,
+        "departureTime": localize(dep_dt, airport_zone(dep_airport)).isoformat(),
+        "arrivalTime": localize(arr_dt, airport_zone(arr_airport)).isoformat(),
     }
     if cabin:
         flight["pending:cabinClass"] = cabin

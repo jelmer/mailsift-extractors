@@ -15,8 +15,8 @@ def test_lodging_reservation(run_extractor):
     assert out["booking-com-9999999999.reservation.json"] == {
         "@context": "https://schema.org",
         "@type": "LodgingReservation",
-        "checkinTime": "2024-07-19T15:00:00",
-        "checkoutTime": "2024-07-21T11:00:00",
+        "checkinTime": "2024-07-19T15:00:00+02:00",
+        "checkoutTime": "2024-07-21T11:00:00+02:00",
         "reservationFor": {
             "@type": "LodgingBusiness",
             "name": "Example Hotel Amsterdam",
@@ -80,8 +80,8 @@ def test_updated_booking_replaces_the_booking(run_extractor):
             "@context": "https://schema.org",
             "@type": "LodgingReservation",
             "reservationNumber": "9999999997",
-            "checkinTime": "2046-11-06T15:00:00",
-            "checkoutTime": "2046-11-07T12:00:00",
+            "checkinTime": "2046-11-06T15:00:00+00:00",
+            "checkoutTime": "2046-11-07T12:00:00+00:00",
             "reservationFor": {
                 "@type": "LodgingBusiness",
                 "name": "Example Hotel Central",

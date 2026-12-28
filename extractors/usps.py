@@ -35,6 +35,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import localize, us_state_zones
 
 # USPS numbers are 20-22 digits for domestic labels, or the 13-character
 # international form (two letters, nine digits, US).
@@ -50,6 +51,13 @@ EXPECTED_RE = re.compile(
     r"(?P<date>[A-Z][a-z]+\s+\d{1,2},\s+\d{4})"
     r"(?:\s+Between\s+(?P<start>\d{1,2}:\d{2}\s*[ap]m)\s+and\s+(?P<end>\d{1,2}:\d{2}\s*[ap]m))?",
     re.IGNORECASE,
+)
+# Where the item was delivered or went out for delivery: "in CITY, ST 00000".
+# Other events name a sorting facility, which says nothing about the
+# destination.
+PLACE_RE = re.compile(
+    r"\b(?i:delivered|out for delivery)\b.*?"
+    r"\bin\s+[^,\n]+,\s+(?P<state>[A-Z]{2})\s+\d{5}\b"
 )
 SHIPPER_RE = re.compile(
     r"Package Shipped from:\s*(?P<shipper>[^\n]+?)\s*(?:$|\n)", re.MULTILINE
@@ -72,7 +80,13 @@ def status_from_subject(subject: str) -> str | None:
     return None
 
 
-def parse_delivered_at(text: str) -> str | None:
+def delivery_zones(text: str) -> frozenset[str]:
+    """The zone of the delivery address, if the mail lets us tell."""
+    m = PLACE_RE.search(text)
+    return us_state_zones(m.group("state") if m else None)
+
+
+def parse_delivered_at(text: str, zones: frozenset[str]) -> str | None:
     m = DELIVERED_AT_RE.search(text)
     if not m:
         return None
@@ -81,10 +95,10 @@ def parse_delivered_at(text: str) -> str | None:
         moment = datetime.strptime(f"{m.group('date')} {clock}", "%B %d, %Y %I:%M%p")
     except ValueError:
         return None
-    return moment.strftime("%Y-%m-%dT%H:%M:%S")
+    return localize(moment, zones).isoformat()
 
 
-def parse_expected(subject: str) -> tuple[str, str] | None:
+def parse_expected(subject: str, zones: frozenset[str]) -> tuple[str, str] | None:
     """The expected delivery as (from, until): ISO date-times for a
     window, or the bare ISO date twice when USPS names only the day."""
     m = EXPECTED_RE.search(subject)
@@ -99,7 +113,7 @@ def parse_expected(subject: str) -> tuple[str, str] | None:
 
     def at(clock: str) -> str:
         t = datetime.strptime(clock.replace(" ", "").upper(), "%I:%M%p")
-        return day.replace(hour=t.hour, minute=t.minute).strftime("%Y-%m-%dT%H:%M:%S")
+        return localize(day.replace(hour=t.hour, minute=t.minute), zones).isoformat()
 
     try:
         return at(m.group("start")), at(m.group("end"))
@@ -129,11 +143,12 @@ def main() -> int:
     status = status_from_subject(subject)
     if status:
         parcel["deliveryStatus"] = status
+    zones = delivery_zones(text)
     if status == "Delivered":
-        delivered = parse_delivered_at(text)
+        delivered = parse_delivered_at(text, zones)
         if delivered:
             parcel["actualDeliveryTime"] = delivered
-    expected = parse_expected(subject)
+    expected = parse_expected(subject, zones)
     if expected and status != "Delivered":
         parcel["expectedArrivalFrom"], parcel["expectedArrivalUntil"] = expected
     shipper = SHIPPER_RE.search(text)

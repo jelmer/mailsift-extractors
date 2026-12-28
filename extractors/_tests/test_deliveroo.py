@@ -65,5 +65,5 @@ def test_accepted_emits_receipt_and_eta(run_extractor):
 
     reservation = out["deliveroo-delivery-50000000000.reservation.json"]
     assert reservation["reservationFor"]["name"] == "Deliveroo: The Example Grill"
-    assert reservation["reservationFor"]["startDate"] == "2025-09-14T22:30:00"
-    assert reservation["reservationFor"]["endDate"] == "2025-09-14T23:00:00"
+    assert reservation["reservationFor"]["startDate"] == "2025-09-14T22:30:00+01:00"
+    assert reservation["reservationFor"]["endDate"] == "2025-09-14T23:00:00+01:00"

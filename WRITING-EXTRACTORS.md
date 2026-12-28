@@ -154,6 +154,11 @@ truth; the required-field summary:
   `.reservation.json` in the same run so the meta sidecar can link the
   two.
 
+If the artifact carries a time of day, give it a UTC offset when you
+can work out where the time applies, and leave it without one when you
+can't; see "Timestamps" in `extractors/README.md` and the lookups in
+`_lib/timezones.py`.
+
 Pick a stable slug. `dice.py` uses `dice-<order_id>`; use something
 similar so the tempdir filenames are readable in logs. The slug is
 what shows up in the meta sidecar for tickets.

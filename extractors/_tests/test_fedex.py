@@ -22,12 +22,12 @@ def test_out_for_delivery_window(run_extractor):
     assert set(out) == {"fedex-800000000000.parcel.json"}
     parcel = out["fedex-800000000000.parcel.json"]
     assert parcel["deliveryStatus"] == "OutForDelivery"
-    assert parcel["expectedArrivalFrom"] == "2026-02-25T09:10:00"
-    assert parcel["expectedArrivalUntil"] == "2026-02-25T13:10:00"
+    assert parcel["expectedArrivalFrom"] == "2026-02-25T09:10:00+00:00"
+    assert parcel["expectedArrivalUntil"] == "2026-02-25T13:10:00+00:00"
 
 
 def test_delivered_records_actual_time(run_extractor):
     out = run_extractor("fedex", "fedex-delivered.eml")
     parcel = out["fedex-800000000000.parcel.json"]
     assert parcel["deliveryStatus"] == "Delivered"
-    assert parcel["actualDeliveryTime"] == "2026-02-25T13:38:00"
+    assert parcel["actualDeliveryTime"] == "2026-02-25T13:38:00+00:00"

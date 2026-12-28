@@ -44,6 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import country_zones, localize
 
 SUBJECT_RE = re.compile(
     r"(?P<kind>Confirmation|Cancellation|Modification) of your reservation:"
@@ -62,6 +63,8 @@ CHECKOUT_TIME_RE = re.compile(r"room must be vacated by\s*(\d{1,2}[:.]\d{2})")
 TOTAL_RE = re.compile(
     r"Total(?: \(fees and taxes included\):)?\s*\n\s*([A-Z]{3})\s+([0-9]+(?:\.[0-9]{2})?)"
 )
+# "AA1 2SE ALPHAVILLE - United Kingdom", the last line of the hotel's address.
+TOWN_RE = re.compile(r"(?P<town>.+) - (?P<country>[^\d-]+)")
 
 
 def parse_date(day: str, month: str, year: str) -> datetime | None:
@@ -103,6 +106,28 @@ def cancelled_stay(text: str, hotel: str, reference: str) -> dict:
         "checkoutTime": checkout.strftime("%Y-%m-%d"),
         "reservationFor": {"@type": "LodgingBusiness", "name": hotel},
     }
+
+
+def hotel_zones(text: str, hotel: str) -> frozenset[str]:
+    """The zones the hotel could be in, from the address under its name."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    for i, line in enumerate(lines):
+        if line.casefold() != hotel.casefold():
+            continue
+        for candidate in lines[i + 1 : i + 4]:
+            m = TOWN_RE.fullmatch(candidate)
+            if m is None:
+                continue
+            zones = country_zones(m["country"])
+            # The town follows the postcode; it settles which zone of a
+            # country that has several.
+            words = m["town"].split()
+            for start in range(len(words)):
+                local = country_zones(m["country"], " ".join(words[start:]))
+                if local != zones:
+                    return local
+            return zones
+    return frozenset()
 
 
 def clock(text: str, pattern: re.Pattern[str]) -> tuple[int, int] | None:
@@ -148,12 +173,13 @@ def main() -> int:
     # Some mails leave out one of the policy lines; fall back to dates
     # for both rather than invent a midnight check-in.
     if checkin_clock and checkout_clock:
-        checkin_str = checkin.replace(
-            hour=checkin_clock[0], minute=checkin_clock[1]
-        ).strftime("%Y-%m-%dT%H:%M:%S")
-        checkout_str = checkout.replace(
-            hour=checkout_clock[0], minute=checkout_clock[1]
-        ).strftime("%Y-%m-%dT%H:%M:%S")
+        zones = hotel_zones(text, hotel)
+        checkin_str = localize(
+            checkin.replace(hour=checkin_clock[0], minute=checkin_clock[1]), zones
+        ).isoformat()
+        checkout_str = localize(
+            checkout.replace(hour=checkout_clock[0], minute=checkout_clock[1]), zones
+        ).isoformat()
     else:
         checkin_str = checkin.strftime("%Y-%m-%d")
         checkout_str = checkout.strftime("%Y-%m-%d")

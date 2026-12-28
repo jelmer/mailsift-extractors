@@ -32,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "_lib"))
 
 from mailsift_extractor import read_message, strip_html
+from timezones import airport_zones, localize
 
 REFERENCE_RE = re.compile(r"easyJet booking reference:?\s*([A-Z0-9]+)", re.IGNORECASE)
 
@@ -175,6 +176,11 @@ def _is_all_caps(token: str) -> bool:
     return any(c.isalpha() for c in token) and not any(c.islower() for c in token)
 
 
+def airport_zone(airport: str) -> frozenset[str]:
+    """`airport` may end in a terminal: `Lisbon (T1)`."""
+    return airport_zones(name=airport.partition("(")[0])
+
+
 def extract(mail) -> int:
     """Walk the itinerary and emit one reservation per leg."""
     if not mail.html:
@@ -218,8 +224,8 @@ def extract(mail) -> int:
                 "airline": {"@type": "Airline", "iataCode": airline_code},
                 "departureAirport": {"@type": "Airport", "name": origin},
                 "arrivalAirport": {"@type": "Airport", "name": dest},
-                "departureTime": dep.strftime("%Y-%m-%dT%H:%M:%S"),
-                "arrivalTime": arr.strftime("%Y-%m-%dT%H:%M:%S"),
+                "departureTime": localize(dep, airport_zone(origin)).isoformat(),
+                "arrivalTime": localize(arr, airport_zone(dest)).isoformat(),
             },
         }
 

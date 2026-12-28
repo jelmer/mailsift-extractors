@@ -21,8 +21,8 @@ def test_out_for_delivery_window(run_extractor):
     parcel = out["yodel-JD0000000000000000.parcel.json"]
     assert parcel["deliveryStatus"] == "OutForDelivery"
     assert parcel["merchant"]["name"] == "Voorbeeld Webshop"
-    assert parcel["expectedArrivalFrom"] == "2024-10-19T12:04:00"
-    assert parcel["expectedArrivalUntil"] == "2024-10-19T14:04:00"
+    assert parcel["expectedArrivalFrom"] == "2024-10-19T12:04:00+01:00"
+    assert parcel["expectedArrivalUntil"] == "2024-10-19T14:04:00+01:00"
 
 
 def test_delivered_emits_delivered_status(run_extractor):
